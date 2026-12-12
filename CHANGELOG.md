@@ -3,6 +3,17 @@
 All notable changes to Totemruf. Versions follow
 [Semantic Versioning](https://semver.org/); dates are YYYY-MM-DD.
 
+## [1.0.0-beta.2] - 2026-12-12
+
+### Added
+- **Shamans only:** on every other class Totemruf stays inactive (no ring,
+  bar or minimap button); `/totemruf` explains why.
+
+### Changed
+- Key bindings set in Totemruf are saved **per character**
+  (character-specific key bindings), so they never occupy keys on other
+  characters.
+
 ## [1.0.0-beta.1] - 2026-12-12
 
 First public version, released as a beta: every planned feature is done and
@@ -23,10 +34,7 @@ Tested with WoW Forever 1.60.1 (build 71346, interface 16001).
   by situation (world, dungeon, raid, PvP).
 - **Key bindings:** open ring/bar, active set, next/previous set (also in
   combat), field keys 1-8, one key per set; key capture in the settings.
-  Totemruf never overrides the player's Blizzard bindings and saves its keys
-  per character, so they never occupy keys on other characters.
-- **Shamans only:** on every other class Totemruf stays inactive (no ring,
-  bar or minimap button).
+  Totemruf never overrides the player's Blizzard bindings.
 - **Visibility** per design: only with the key, on mouseover or always
   (default: always, so the ring is visible right after installing). Bar totem
   row after placing: close, fade or keep open. Switching sets briefly shows
@@ -49,4 +57,5 @@ Tested with WoW Forever 1.60.1 (build 71346, interface 16001).
   applied after combat.
 - One key press places at most one totem (game rule).
 
+[1.0.0-beta.2]: https://github.com/rustybyte-v/totemruf/releases/tag/v1.0.0-beta.2
 [1.0.0-beta.1]: https://github.com/rustybyte-v/totemruf/releases/tag/v1.0.0-beta.1

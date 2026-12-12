@@ -6,7 +6,7 @@
 
 <p align="center">
   Totems stellen mit einer Geste – Kreismenü und Totemleiste für Schamanen auf <b>WoW Forever</b>.<br>
-  Version 1.0.0-beta.1 (Beta) · getestet mit WoW Forever 1.60.1 (Build 71346, Interface 16001)
+  Version 1.0.0-beta.2 (Beta) · getestet mit WoW Forever 1.60.1 (Build 71346, Interface 16001)
 </p>
 
 > **Hobbyprojekt.** Totemruf entsteht in meiner Freizeit. Es ist sorgfältig getestet, kann aber Fehler enthalten. Wenn dir etwas auffällt, sag mir bitte Bescheid – siehe [Fehler melden](#fehler-melden-und-feedback).
