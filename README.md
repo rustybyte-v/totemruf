@@ -156,7 +156,7 @@ All keys can be set in the **Key bindings** tab (click a field, press a key, ESC
 | **Field 1–8** (expandable) | Picks a field of the open ring or row, otherwise a totem of the active set. |
 | **Set 1–6** (advanced)     | One key per set.                                                            |
 
-Totemruf never assigns a key by itself and never overrides your Blizzard bindings.
+Totemruf never assigns a key by itself and never overrides your Blizzard bindings. Its keys are saved **for the character only** (character-specific key bindings), so they never occupy keys on your other characters.
 
 ---
 
@@ -228,6 +228,7 @@ The screenshots show the German or English interface depending on the game langu
 - **One press, one totem.** WoW does not let addons cast several spells automatically in a row. That is why "In sequence" places one totem per key press and "All at once" uses Blizzard's spell _Call of the Elements_.
 - **In combat** ring, bar, keys and sets work normally. Settings that change secure buttons (design, profiles, editing sets) are applied after the fight.
 - **Durations in combat:** the client does not hand totem durations to addons in combat. Totemruf therefore remembers each totem's duration once you have placed it out of combat and keeps counting with it in combat. If a totem is destroyed in combat, Totemruf only notices after the fight.
+- **Shamans only:** on other classes Totemruf stays inactive – no ring, no bar, no minimap button.
 - **Only learned totems** can be placed. Unlearned ones appear faded with a lock and become usable automatically once learned.
 - **Blizzard's totem bar** can be hidden ("General → Interface"). _Call of the Elements_ keeps working.
 

@@ -74,7 +74,9 @@ load order of `Totemruf.toc`.
    picks the character's profile. `ns.db` / `ns.charDB` become proxies that
    route profile fields (`Profiles.KEYS`) to the active profile and
    everything else to the account/character tables.
-2. **PLAYER_LOGIN**: `Ring.Create()` builds all frames. `RebuildTotems()`
+2. **PLAYER_LOGIN**: on characters that are not shamans Totemruf stops here
+   (`ns.inactive`; nothing is created, the slash command only explains why).
+   Otherwise `Ring.Create()` builds all frames. `RebuildTotems()`
    scans the spellbook (`SpellBook.ScanTotems`), builds the ring content
    (`Catalog.Build`) and hands it to `Ring.SetTotems`, which resolves the sets
    (`Sets.Resolve`), writes the secure attributes

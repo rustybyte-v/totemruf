@@ -114,7 +114,7 @@ local function FinishCapture(key)
             Notice(L.KEYS_REPLACED:format(KeyText(key), name))
         end
         SetBinding(key, c.action)
-        SaveBindings(GetCurrentBindingSet())
+        ns.SaveTotemrufBindings()
     end
     OptionsSets.RefreshKeys()
     OptionsSets.RefreshSets()
@@ -183,7 +183,7 @@ local function ClearAction(action)
         return
     end
     for _, key in ipairs({ GetBindingKey(action) }) do SetBinding(key) end
-    SaveBindings(GetCurrentBindingSet())
+    ns.SaveTotemrufBindings()
     OptionsSets.RefreshKeys()
     OptionsSets.RefreshSets()
 end

@@ -82,7 +82,11 @@ _G.GetBindingKey = function(action)
 end
 _G.GetBindingAction = function(key) return bindings[key] or "" end
 _G.SetBinding = function(key, action) bindings[key] = action end
-_G.SaveBindings = function() end
+local savedBindingSets = {}
+_G.SaveBindings = function(set) savedBindingSets[#savedBindingSets + 1] = set end
+_G.CHARACTER_BINDINGS = 2
+local playerClass = "SHAMAN"
+_G.UnitClass = function() return "Shaman", playerClass end
 _G.GetCurrentBindingSet = function() return 2 end
 _G.GetBindingText = function(key) return key end
 _G.IsAltKeyDown = function() return false end
@@ -144,6 +148,16 @@ _G.CreateFrame = origCreate
 for _, f in ipairs(created) do if f.scripts.OnEvent then eventFrame = f end end
 local OnEvent = eventFrame.scripts.OnEvent
 OnEvent(eventFrame, "ADDON_LOADED", "Totemruf")
+-- another class: Totemruf stays inactive and creates nothing
+playerClass = "WARRIOR"
+OnEvent(eventFrame, "PLAYER_LOGIN")
+assert(ns.inactive and not frames.TotemrufRing and not frames.TotemrufMinimapButton, "inactive for non-shamans")
+assert(not TotemrufDB.welcomed, "no welcome for non-shamans")
+SlashCmdList.TOTEMRUF("")
+assert(not frames.TotemrufOptions, "no settings window for non-shamans")
+-- the shaman logs in
+playerClass = "SHAMAN"
+ns.inactive = nil
 OnEvent(eventFrame, "PLAYER_LOGIN")
 OnEvent(eventFrame, "SPELLS_CHANGED")
 
@@ -547,6 +561,7 @@ setKeyField.scripts.OnClick(setKeyField, "LeftButton")
 assert(setKeyField.scripts.OnKeyDown, "capturing field takes the keyboard")
 setKeyField.scripts.OnKeyDown(setKeyField, "1")
 assert(setKeyField.scripts.OnKeyDown == nil, "keyboard given back after the key")
+assert(savedBindingSets[#savedBindingSets] == 2, "Totemruf keys are saved per character")
 -- F keys are accepted like any other key
 setKeyField.scripts.OnClick(setKeyField, "LeftButton")
 setKeyField.scripts.OnKeyDown(setKeyField, "F2")

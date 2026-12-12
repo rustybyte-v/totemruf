@@ -156,7 +156,7 @@ Alle Tasten lassen sich im Reiter **Tastenbelegung** (Feld anklicken, Taste drü
 | **Feld 1–8** (aufklappbar)    | Wählt ein Feld des offenen Kreises oder der offenen Reihe, sonst ein Totem des aktiven Sets. |
 | **Set 1–6** (Erweitert)       | Eine eigene Taste pro Set.                                                                   |
 
-Totemruf belegt nie selbst eine Taste und überschreibt keine deiner Blizzard-Belegungen.
+Totemruf belegt nie selbst eine Taste und überschreibt keine deiner Blizzard-Belegungen. Seine Tasten speichert es **nur für den jeweiligen Charakter** (charakterspezifische Tastenbelegung), sie blockieren also keine Tasten auf deinen anderen Charakteren.
 
 ---
 
@@ -226,6 +226,7 @@ Das Einstellungsfenster öffnest du mit `/totemruf` oder über das Minimap-Symbo
 - **Ein Druck, ein Totem.** WoW erlaubt Addons nicht, mehrere Zauber automatisch nacheinander zu wirken. Darum stellt „Nacheinander“ ein Totem pro Tastendruck, und „Alle auf einmal“ nutzt den Blizzard-Zauber _Call of the Elements_.
 - **Im Kampf** lassen sich Kreis, Leiste, Tasten und Sets ganz normal benutzen. Einstellungen, die gesicherte Schaltflächen ändern (Design, Profile, Sets bearbeiten), übernimmt Totemruf nach dem Kampf.
 - **Laufzeiten im Kampf:** Der Client gibt Totem-Laufzeiten im Kampf nicht an Addons heraus. Totemruf merkt sich darum die Dauer jedes Totems, sobald du es einmal außerhalb des Kampfes gestellt hast, und rechnet im Kampf damit weiter. Wird ein Totem im Kampf zerstört, bemerkt Totemruf das erst nach dem Kampf.
+- **Nur für Schamanen:** Auf anderen Klassen bleibt Totemruf inaktiv – kein Kreis, keine Leiste, kein Minimap-Symbol.
 - **Nur erlernte Totems** sind stellbar. Noch nicht erlernte erscheinen blass mit Schloss und werden nach dem Erlernen automatisch nutzbar.
 - **Blizzard-Totemleiste:** Sie lässt sich ausblenden („Allgemein → Oberfläche“). _Call of the Elements_ funktioniert dabei weiter.
 

@@ -16,6 +16,23 @@ local ADDON, ns = ...
 
 local ProfileProxy -- defined below
 --- Chat output with the Totemruf prefix.
+--- True when the player's character is a shaman (Totemruf is inactive on
+--- every other class).
+---@return boolean
+local function IsShaman()
+    local _, class = UnitClass("player")
+    return class == "SHAMAN"
+end
+ns.IsShaman = IsShaman
+
+--- Saves the key bindings as character-specific bindings, so Totemruf keys
+--- of a shaman never occupy keys on the player's other characters. The
+--- first call switches the character to its own binding set (WoW copies the
+--- account bindings once), like Blizzard's "Character Specific Key Bindings".
+function ns.SaveTotemrufBindings()
+    SaveBindings(CHARACTER_BINDINGS or 2)
+end
+
 local function Print(...)
     print("|cffd8a64aTotemruf|r:", ...)
 end
@@ -207,7 +224,7 @@ local function MigrateCycleBindings()
             moved = true
         end
     end
-    if moved then SaveBindings(GetCurrentBindingSet()) end
+    if moved then ns.SaveTotemrufBindings() end
 end
 
 -- Automatic switch: the first set marked for the current situation. Only
@@ -455,6 +472,11 @@ frame:SetScript("OnEvent", function(self, event, arg1, arg2, spellID)
         ns.SetLanguage(ns.db.language)
         ns.Ring.UpdateBindingNames()
     elseif event == "PLAYER_LOGIN" then
+        -- other classes: stay silent and create nothing (no frames, no minimap)
+        if not IsShaman() then
+            ns.inactive = true
+            return
+        end
         ns.Ring.Create()
         ns.Ring.ApplyPosition(ns.db)
         RebuildTotems()
@@ -515,6 +537,10 @@ SLASH_TOTEMRUF1 = "/totemruf"
 --- Handles "/totemruf <command> [argument]" (commands: see MSG_HELP).
 ---@param msg string
 SlashCmdList.TOTEMRUF = function(msg)
+    if ns.inactive then
+        Print(ns.L.MSG_NOT_SHAMAN)
+        return
+    end
     local cmd = (msg or ""):lower():match("^%s*(%S*)")
     local arg = (msg or ""):lower():match("^%s*%S+%s+(%S+)")
     if cmd == "scan" then
