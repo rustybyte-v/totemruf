@@ -263,12 +263,19 @@ The code is documented in English. Start here:
 
 © 2026 rustybyte-v. **All Rights Reserved.**
 
-Totemruf is licensed under the **Totemruf Custom License 1.0**. The binding terms are in the file [LICENSE](LICENSE) (English, with a German translation). In short:
+The **Totemruf Custom License 1.0** governs how you may use the addon. The English version in [LICENSE](LICENSE) is authoritative. The file also includes a German translation.
 
-- **Allowed:** download, install, update and use Totemruf for yourself in the game for free – through the official CurseForge project page and the CurseForge app, including automatic updates.
-- **Allowed:** show Totemruf in screenshots, videos, livestreams, tutorials and reviews, also in monetized content – as long as you do not redistribute the addon or present it as your own.
-- **Allowed:** modify Totemruf for your own, non-commercial use – but modified versions may not be redistributed either.
-- **Only with written permission:** redistribute Totemruf or parts of it or upload it elsewhere, publish modified versions, use its code, graphics or logo in other projects, use it commercially.
-- **Hobby project:** Totemruf is provided free of charge, without any guarantee of functionality, compatibility or future updates. Statutory rights remain unaffected.
+- **Use and customize** – You may download, install and automatically update Totemruf free of charge through authorized channels such as the CurseForge project page and app. You may use and modify the addon for personal, non-commercial use.
+- **Show and review** – You may feature Totemruf in screenshots, videos, livestreams, tutorials and reviews, including monetized content. You may not redistribute the addon, claim it as your own or falsely imply that the author endorses your content.
+- **Redistribution and reuse** – You need the author’s prior written permission to redistribute any part of the addon, upload it elsewhere or publish modified versions or translations. This also applies to using the code, graphics, logo or text in other projects and to commercial uses the license does not expressly permit.
+- **Warranty** – The author makes no guarantee about functionality, compatibility or future updates. Statutory rights remain unaffected.
 
-**Third-party content:** World of Warcraft®, World of Warcraft®: Forever™, Warcraft® and Blizzard Entertainment® are trademarks or registered trademarks of Blizzard Entertainment, Inc. in the United States and/or other countries. Spell icons and spell names are loaded dynamically from the game client at runtime and are not distributed as part of the Software. Totemruf is an independent, unofficial fan project and is not affiliated with, endorsed by or sponsored by Blizzard Entertainment, Inc.
+### AI use and graphics
+
+The Totemruf logo and its variants were generated with ChatGPT’s image generation (OpenAI) and prepared for use in the addon.
+
+The `tools/generate_media.py` script generates the other project-specific graphics. Third-party rights remain with their respective holders.
+
+### Third-party content
+
+World of Warcraft®, World of Warcraft®: Forever™, Warcraft® and Blizzard Entertainment® are trademarks or registered trademarks of Blizzard Entertainment, Inc. in the United States and/or other countries. Spell icons and spell names are loaded dynamically from the game client at runtime and are not distributed as part of the Software. Totemruf is an independent, unofficial fan project and is not affiliated with, endorsed by or sponsored by Blizzard Entertainment, Inc.

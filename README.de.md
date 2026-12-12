@@ -261,12 +261,19 @@ Der Code ist auf Englisch dokumentiert. Einstieg:
 
 © 2026 rustybyte-v. **Alle Rechte vorbehalten.**
 
-Totemruf steht unter der **Totemruf Custom License 1.0**. Die verbindlichen Bedingungen stehen in der Datei [LICENSE](LICENSE) (Englisch, mit deutscher Übersetzung). Kurz zusammengefasst:
+Die **Totemruf Custom License 1.0** regelt die Nutzung des Addons. Maßgeblich ist die englische Fassung in [LICENSE](LICENSE). Die Datei enthält auch eine deutsche Übersetzung.
 
-- **Erlaubt:** Totemruf kostenlos herunterladen, installieren, aktualisieren und für dich im Spiel nutzen – über die offizielle CurseForge-Projektseite und die CurseForge-App, auch mit automatischen Updates.
-- **Erlaubt:** Totemruf in Screenshots, Videos, Livestreams, Anleitungen und Rezensionen zeigen, auch in monetarisierten Inhalten – solange du das Addon dabei nicht weitergibst oder als dein eigenes ausgibst.
-- **Erlaubt:** Totemruf für deinen eigenen, nicht-kommerziellen Gebrauch anpassen – geänderte Fassungen darfst du aber ebenfalls nicht weitergeben.
-- **Nur mit schriftlicher Erlaubnis:** Totemruf oder Teile davon weitergeben oder anderswo hochladen, veränderte Versionen veröffentlichen, Code, Grafiken oder Logo in anderen Projekten verwenden, kommerziell nutzen.
-- **Hobbyprojekt:** Totemruf wird kostenlos und ohne Garantie für Funktion, Kompatibilität oder künftige Updates bereitgestellt. Gesetzliche Rechte bleiben unberührt.
+- **Nutzen und anpassen** – Du darfst Totemruf über autorisierte Vertriebswege wie die CurseForge-Projektseite und die CurseForge-App kostenlos herunterladen, installieren und automatisch aktualisieren. Du darfst das Addon für deinen persönlichen, nicht kommerziellen Gebrauch nutzen und anpassen.
+- **Zeigen und vorstellen** – Du darfst Totemruf in Screenshots, Videos, Livestreams, Anleitungen und Rezensionen zeigen, auch wenn du damit Geld verdienst. Dabei darfst du das Addon weder weitergeben noch als dein eigenes ausgeben oder fälschlich den Eindruck erwecken, der Autor empfehle deine Inhalte.
+- **Weitergabe und Wiederverwendung** – Für die Weitergabe des Addons oder einzelner Bestandteile, das Hochladen auf andere Plattformen und die Veröffentlichung geänderter Fassungen oder Übersetzungen brauchst du vorab die schriftliche Erlaubnis des Autors. Das gilt auch für die Verwendung von Code, Grafiken, Logo oder Texten in anderen Projekten und für kommerzielle Nutzungen, die die Lizenz nicht ausdrücklich erlaubt.
+- **Gewährleistung** – Der Autor übernimmt keine Garantie für die Funktion, die Kompatibilität oder künftige Updates. Gesetzliche Rechte bleiben unberührt.
 
-**Inhalte Dritter:** World of Warcraft®, World of Warcraft®: Forever™, Warcraft® und Blizzard Entertainment® sind Marken oder eingetragene Marken von Blizzard Entertainment, Inc. in den USA und/oder anderen Ländern. Zauber-Icons und Zaubernamen werden zur Laufzeit dynamisch aus dem Spielclient geladen und nicht mit der Software ausgeliefert. Totemruf ist ein unabhängiges, inoffizielles Fanprojekt und steht in keiner Verbindung zu Blizzard Entertainment, Inc. Das Projekt wird von Blizzard Entertainment, Inc. weder offiziell unterstützt noch gesponsert.
+### KI-Einsatz und Grafiken
+
+Das Totemruf-Logo und seine Varianten wurden mit der Bildgenerierung von ChatGPT (OpenAI) erstellt und für das Addon aufbereitet.
+
+Die übrigen projektspezifischen Grafiken erzeugt das Skript `tools/generate_media.py`. Die Rechte an Inhalten Dritter verbleiben bei den jeweiligen Rechteinhabern.
+
+### Inhalte Dritter
+
+World of Warcraft®, World of Warcraft®: Forever™, Warcraft® und Blizzard Entertainment® sind Marken oder eingetragene Marken von Blizzard Entertainment, Inc. in den USA und/oder anderen Ländern. Zauber-Icons und Zaubernamen werden zur Laufzeit dynamisch aus dem Spielclient geladen und nicht mit der Software ausgeliefert. Totemruf ist ein unabhängiges, inoffizielles Fanprojekt und steht in keiner Verbindung zu Blizzard Entertainment, Inc. Das Projekt wird von Blizzard Entertainment, Inc. weder offiziell unterstützt noch gesponsert.
