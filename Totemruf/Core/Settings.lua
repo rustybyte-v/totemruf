@@ -31,8 +31,9 @@ Settings.ACCOUNT_DEFAULTS = {
     barOrientation = "horizontal", -- "horizontal" | "vertical"
     barRowSide = "right", -- vertical bar: totem rows open to the "right" | "left"
     debug = false,
+    welcomed = false, -- the welcome message was shown once
     language = "auto", -- "auto" | "deDE" | "enUS"
-    alwaysShow = false, -- ring always visible, returns to the element choice after a cast
+    alwaysShow = true, -- ring always visible (default: new players see it right away)
     minimap = { show = true, angle = 220 },
     showRanks = false, -- rank fan (ring) / rank columns (bar)
     callEffect = true, -- "call" animation (mask + sound waves) when a totem is placed

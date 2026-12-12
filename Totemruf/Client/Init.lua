@@ -462,6 +462,11 @@ frame:SetScript("OnEvent", function(self, event, arg1, arg2, spellID)
         ns.MinimapButton.Apply()
         ns.ApplyBlizzardTotemBar()
         MigrateCycleBindings()
+        -- first start: tell the player where everything is (once)
+        if not TotemrufDB.welcomed then
+            Print(ns.L.MSG_WELCOME)
+            TotemrufDB.welcomed = true
+        end
         ns.ready = true
     elseif not ns.ready then
         return

@@ -148,6 +148,16 @@ OnEvent(eventFrame, "PLAYER_LOGIN")
 OnEvent(eventFrame, "SPELLS_CHANGED")
 
 local ring, display = frames.TotemrufRing, frames.TotemrufDisplay
+-- Fresh install: the ring is visible right away and the player is welcomed once.
+assert(ns.db.alwaysShow == true and ns.db.barAlwaysShow == true, "visible by default")
+assert(ring.attrs.persistent == true and ring.attrs.view == "element", "ring rests visibly after installing")
+assert(TotemrufDB.welcomed == true, "welcome message shown")
+local welcomed = false
+for _, line in ipairs(printed) do if line:find(ns.L.MSG_WELCOME, 1, true) then welcomed = true end end
+assert(welcomed, "welcome text printed")
+-- The rest of this test drives the key-only mode.
+ns.db.alwaysShow, ns.db.barAlwaysShow = false, false
+ns.ApplyTheme()
 assert(ring.attrs["totem-fire-n"] == 1 and ring.attrs["totem-fire-spell-1"] == "Searing Totem", "fire ring")
 assert(ring.attrs["totem-earth-status-1"] == "ready", "stoneskin learned")
 assert(ring.attrs["totem-water-status-1"] == "locked", "healing stream not learned")

@@ -85,11 +85,13 @@ Ein Update installierst du genauso: den alten Ordner `Totemruf` ersetzen. Deine 
 
 ## Schnellstart
 
+Nach der Installation steht der Runenkreis in der Bildschirmmitte und lässt sich sofort mit der Maus bedienen.
+
 1. Gib im Chat `/totemruf` ein oder klicke auf das Totemruf-Symbol an der Minimap. Das Einstellungsfenster öffnet sich.
 2. Wähle unter **Allgemein** das Design: **Runenkreis** oder **Leiste**.
 3. Wähle die Darstellung: **Klassisch** (Element → Totem) oder **Sets**. Ein Standard-Profil mit den Sets Solo, Dungeon, Schlachtzug und PvP ist schon angelegt.
 4. Belege unter **Tastenbelegung** die Taste **„Kreis / Leiste öffnen“**, z. B. die mittlere Maustaste.
-5. Halte die Taste im Spiel gedrückt – fertig.
+5. Schiebe Kreis oder Leiste an die gewünschte Stelle (*Allgemein → Größe & Position*) und lege unter *Kreis* bzw. *Leiste* fest, ob sie nur per Taste, bei Mouseover oder immer erscheinen – fertig.
 
 ---
 

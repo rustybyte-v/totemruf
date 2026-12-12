@@ -107,7 +107,8 @@ function tests.bar_always_show_follows_the_old_setting()
     T.eq(P.Normalize({ alwaysShow = true }, C, ns.Themes).barAlwaysShow, true)
     T.eq(P.Normalize({ alwaysShow = false }, C, ns.Themes).barAlwaysShow, false)
     T.eq(P.Normalize({ alwaysShow = true, barAlwaysShow = false }, C, ns.Themes).barAlwaysShow, false, "own value wins")
-    T.eq(P.Normalize({}, C, ns.Themes).barAlwaysShow, false)
+    T.eq(P.Normalize({}, C, ns.Themes).barAlwaysShow, true, "fresh profiles show the bar")
+    T.eq(P.Normalize({}, C, ns.Themes).alwaysShow, true, "fresh profiles show the ring")
 end
 
 function tests.row_visibility()

@@ -85,11 +85,13 @@ Updates work the same way: replace the old `Totemruf` folder. Your settings are 
 
 ## Quick start
 
+After installing, the Rune Circle is shown in the middle of the screen and works with the mouse right away.
+
 1. Type `/totemruf` in the chat or click the Totemruf button at the minimap. The settings window opens.
 2. Under **General**, pick the design: **Rune Circle** or **Bar**.
 3. Pick the display: **Classic** (element → totem) or **Sets**. A standard profile with the sets Solo, Dungeon, Raid and PvP is already there.
 4. Under **Key bindings**, bind **"Open ring / bar"**, e.g. to the middle mouse button.
-5. Hold the key in game – done.
+5. Move the ring or bar where you like it (*General → Size & position*) and choose under *Ring* or *Bar* whether it is shown only with the key, on mouseover or always – done.
 
 ---
 
