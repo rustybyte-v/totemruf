@@ -1,0 +1,191 @@
+-- Core/Settings.lua
+-- Saved variables: defaults, repair of missing or invalid fields, value
+-- clamping. Pure logic.
+--
+-- TotemrufDB (account wide) holds what belongs to the computer: position,
+-- scales, bar layout, window size/font, language, minimap icon, learned totem
+-- durations and the profiles (Core/Profiles.lua). TotemrufCharDB (per
+-- character) holds the chosen profile. The profile fields still listed in the
+-- account/character defaults are read once to build the first profiles
+-- (Profiles.FromLegacy); afterwards Client/Init.lua routes them to the
+-- active profile.
+local _, ns = ...
+
+local Settings = {}
+ns.Settings = Settings
+
+Settings.MIN_SCALE = 0.5
+Settings.MAX_SCALE = 2.0
+Settings.DEFAULT_THEME = "runes"
+
+--- Defaults of TotemrufDB (account wide).
+Settings.ACCOUNT_DEFAULTS = {
+    version = 1,
+    theme = Settings.DEFAULT_THEME,
+    position = { x = 0, y = 0 }, -- offset of the ring center from the screen center
+    scale = 1.0,
+    optionsScale = 1.0, -- size of the settings window
+    optionsFont = "friz", -- font of the settings window (Settings.FONTS)
+    barScale = 1.0, -- extra size of the bar on top of "scale" (per computer, like the position)
+    barGap = 6, -- space between the icons of the bar (pixels)
+    barOrientation = "horizontal", -- "horizontal" | "vertical"
+    barRowSide = "right", -- vertical bar: totem rows open to the "right" | "left"
+    debug = false,
+    language = "auto", -- "auto" | "deDE" | "enUS"
+    alwaysShow = false, -- ring always visible, returns to the element choice after a cast
+    minimap = { show = true, angle = 220 },
+    showRanks = false, -- rank fan (ring) / rank columns (bar)
+    callEffect = true, -- "call" animation (mask + sound waves) when a totem is placed
+    showTimers = true, -- remaining time of placed totems (ring and bar)
+    hideBlizzardTotemBar = false, -- hide Blizzard's totem bar (it keeps working)
+    showTooltips = true, -- Blizzard spell tooltip when hovering a totem
+    totemDurations = {}, -- learned totem durations (seconds) by name, for timers in combat
+    sequenceReset = 10, -- "in sequence": seconds without a press before it starts over (0 = combat only)
+    afterCast = "return", -- after placing a totem: "return" to the choice | "stay" in the ring
+    -- Utility spells as satellites around the element ring: angle 0 = up, clockwise.
+    utility = {
+        -- show: satellite at the ring, bar: button in the bar
+        totemic_call = { show = true, bar = true, angle = 225 },
+        totemic_recall = { show = true, bar = true, angle = 135 },
+        call_of_the_elements = { show = true, bar = true, angle = 315 },
+    },
+}
+
+--- Defaults of TotemrufCharDB (per character).
+Settings.CHARACTER_DEFAULTS = {
+    version = 1,
+    sets = {},      -- totem sets, see Core/Sets.lua
+    displayMode = "classic", -- "classic" (element -> totem) | "sets"
+    activeSet = 0, -- index of the active set (key "active set"), 0 = none
+    autoSwitch = true, -- switch the active set automatically by situation
+}
+
+--- Deep copy of a value (tables recursively).
+local function Copy(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for k, v in pairs(value) do result[k] = Copy(v) end
+    return result
+end
+
+--- Fills missing fields recursively and replaces fields of the wrong type.
+--- Default tables are copied, never shared.
+---@param target table|nil saved table (nil creates a new one)
+---@param defaults table
+---@return table target
+function Settings.ApplyDefaults(target, defaults)
+    if type(target) ~= "table" then target = {} end
+    for key, default in pairs(defaults) do
+        local current = target[key]
+        if type(default) == "table" then
+            target[key] = Settings.ApplyDefaults(current, default)
+        elseif type(current) ~= type(default) then
+            target[key] = Copy(default)
+        end
+    end
+    return target
+end
+
+--- Angle in whole degrees within [0, 360).
+---@param angle any
+---@return integer
+function Settings.ClampAngle(angle)
+    if type(angle) ~= "number" or angle ~= angle then return 0 end
+    angle = math.floor(angle + 0.5) % 360
+    return angle
+end
+
+--- Global scale of ring and bar within [MIN_SCALE, MAX_SCALE].
+---@param scale any
+---@return number
+function Settings.ClampScale(scale)
+    if type(scale) ~= "number" or scale ~= scale then return 1.0 end
+    if scale < Settings.MIN_SCALE then return Settings.MIN_SCALE end
+    if scale > Settings.MAX_SCALE then return Settings.MAX_SCALE end
+    return scale
+end
+
+Settings.MIN_BAR_SCALE, Settings.MAX_BAR_SCALE = 0.5, 1.5
+Settings.MIN_OPTIONS_SCALE, Settings.MAX_OPTIONS_SCALE = 0.7, 1.3
+--- Fonts of the WoW client usable in the settings window.
+Settings.FONTS = {
+    { key = "friz", file = "Fonts\\FRIZQT__.TTF", label = "Friz Quadrata" },
+    { key = "arial", file = "Fonts\\ARIALN.TTF", label = "Arial Narrow" },
+    { key = "morpheus", file = "Fonts\\MORPHEUS.TTF", label = "Morpheus" },
+    { key = "skurri", file = "Fonts\\SKURRI.TTF", label = "Skurri" },
+}
+
+--- Font file of a font key (falls back to the first font).
+---@param key string|nil
+---@return string
+function Settings.FontFile(key)
+    for _, f in ipairs(Settings.FONTS) do
+        if f.key == key then return f.file end
+    end
+    return Settings.FONTS[1].file
+end
+
+--- Size of the settings window within [MIN_OPTIONS_SCALE, MAX_OPTIONS_SCALE].
+---@param value any
+---@return number
+function Settings.ClampOptionsScale(value)
+    if type(value) ~= "number" or value ~= value then return 1.0 end
+    return math.max(Settings.MIN_OPTIONS_SCALE, math.min(Settings.MAX_OPTIONS_SCALE, value))
+end
+Settings.MIN_GAP, Settings.MAX_GAP = 0, 16
+
+--- Extra size of the bar within [MIN_BAR_SCALE, MAX_BAR_SCALE].
+---@param value any
+---@return number
+function Settings.ClampBarScale(value)
+    if type(value) ~= "number" or value ~= value then return 1.0 end
+    return math.max(Settings.MIN_BAR_SCALE, math.min(Settings.MAX_BAR_SCALE, value))
+end
+
+--- Space between the bar icons in whole pixels within [MIN_GAP, MAX_GAP].
+---@param value any
+---@return integer
+function Settings.ClampGap(value)
+    if type(value) ~= "number" or value ~= value then return 6 end
+    return math.max(Settings.MIN_GAP, math.min(Settings.MAX_GAP, math.floor(value + 0.5)))
+end
+
+--- Themes that were renamed or replaced: old key -> new key.
+Settings.RENAMED_THEMES = { classic = "bar" } -- "Klassisch" was replaced by the bar
+
+--- Loads TotemrufDB: fills defaults, migrates renamed themes and clamps
+--- every value into its valid range.
+---@param db table|nil saved variables
+---@param themes? { Exists: fun(key: string): boolean }
+---@return table db
+function Settings.PrepareAccount(db, themes)
+    db = Settings.ApplyDefaults(db, Settings.ACCOUNT_DEFAULTS)
+    db.theme = Settings.RENAMED_THEMES[db.theme] or db.theme
+    db.scale = Settings.ClampScale(db.scale)
+    db.barScale = Settings.ClampBarScale(db.barScale)
+    db.optionsScale = Settings.ClampOptionsScale(db.optionsScale)
+    local fontOk = false
+    for _, f in ipairs(Settings.FONTS) do
+        if f.key == db.optionsFont then fontOk = true end
+    end
+    if not fontOk then db.optionsFont = "friz" end
+    db.barGap = Settings.ClampGap(db.barGap)
+    if db.barOrientation ~= "vertical" then db.barOrientation = "horizontal" end
+    if db.barRowSide ~= "left" then db.barRowSide = "right" end
+    if db.afterCast ~= "stay" then db.afterCast = "return" end
+    db.sequenceReset = ns.Sets.ClampReset(db.sequenceReset)
+    for _, u in pairs(db.utility) do
+        if type(u) == "table" then u.angle = Settings.ClampAngle(u.angle) end
+    end
+    if themes and not themes.Exists(db.theme) then
+        db.theme = Settings.DEFAULT_THEME
+    end
+    return db
+end
+
+--- Loads TotemrufCharDB: fills defaults.
+---@param db table|nil saved variables
+---@return table db
+function Settings.PrepareCharacter(db)
+    return Settings.ApplyDefaults(db, Settings.CHARACTER_DEFAULTS)
+end

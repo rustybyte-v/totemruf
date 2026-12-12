@@ -1,0 +1,35 @@
+## Interface: 16001
+## Title: Totemruf
+## Notes: Totems with one gesture: rune circle menu or totem bar, own totem sets, profiles.
+## Notes-deDE: Totems mit einer Geste: Runenkreis oder Totemleiste, eigene Totem-Sets, Profile.
+## Author: rustybyte-v
+## IconTexture: Interface\AddOns\Totemruf\Media\Logo-Compact
+## Version: 0.8.0-dev
+## SavedVariables: TotemrufDB
+## SavedVariablesPerCharacter: TotemrufCharDB
+
+# Core/ and Themes/ are pure Lua without game API calls (tested outside the client).
+Core\Locale.lua
+Core\Elements.lua
+Core\Geometry.lua
+Core\Settings.lua
+Core\Catalog.lua
+Core\SecureSnippets.lua
+Core\Timers.lua
+Core\Sets.lua
+Core\Keys.lua
+Core\Codec.lua
+Core\Profiles.lua
+Themes\Themes.lua
+
+# Client/ is the game binding (events, frames, spells, bindings).
+Client\SpellBook.lua
+Client\Bar.lua
+Client\Ring.lua
+Client\Options.lua
+Client\IconPicker.lua
+Client\OptionsSets.lua
+Client\OptionsProfiles.lua
+Client\Minimap.lua
+Client\Effects.lua
+Client\Init.lua

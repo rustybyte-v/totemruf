@@ -1,0 +1,747 @@
+"""Generates the self-made textures of the "Runenkreis" theme.
+
+Usage (from the repository root):  python tools/generate_media.py
+Writes 32-bit uncompressed TGA files (power-of-two sizes) to Totemruf/Media/.
+Ring geometry must match Client/Ring.lua: frame 256 units, inner radius 40,
+outer radius 120 -> on the 512 px ring texture: inner 80 px, outer 240 px.
+"""
+import math
+import os
+import random
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "Totemruf", "Media")
+SS = 4  # supersampling factor
+
+BRONZE_LIGHT = (222, 178, 104)
+BRONZE = (160, 112, 52)
+BRONZE_DARK = (82, 54, 24)
+STONE = (46, 41, 34)
+STONE_DARK = (24, 21, 18)
+GOLD = (255, 205, 90)
+
+
+def save(img, name):
+    os.makedirs(OUT, exist_ok=True)
+    img.save(os.path.join(OUT, name + ".tga"))
+
+
+def canvas(size):
+    return Image.new("RGBA", (size * SS, size * SS), (0, 0, 0, 0))
+
+
+def finish(img, size):
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def circle(draw, *args, **kw):
+    """circle(draw, c, r) around (c, c) or circle(draw, x, y, r)."""
+    x, y, r = (args[0], args[0], args[1]) if len(args) == 2 else args
+    draw.ellipse((x - r, y - r, x + r, y + r), **kw)
+
+
+def annulus_mask(size, c, r_in, r_out):
+    m = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(m)
+    circle(d, c, r_out, fill=255)
+    circle(d, c, r_in, fill=0)
+    return m
+
+
+def radial_gradient(size, c, r0, r1, col0, col1):
+    img = Image.new("RGBA", (size, size))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            t = (math.hypot(x - c, y - c) - r0) / max(1, r1 - r0)
+            t = min(1, max(0, t))
+            px[x, y] = tuple(int(col0[i] + (col1[i] - col0[i]) * t) for i in range(3)) + (255,)
+    return img
+
+
+def vertical_gradient(w, h, top, bottom):
+    img = Image.new("RGBA", (w, h))
+    d = ImageDraw.Draw(img)
+    for y in range(h):
+        t = y / max(1, h - 1)
+        d.line([(0, y), (w, y)], fill=tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3)) + (255,))
+    return img
+
+
+def noise(size, amount, seed):
+    rnd = random.Random(seed)
+    n = Image.new("L", (size // 4, size // 4))
+    n.putdata([128 + rnd.randint(-amount, amount) for _ in range(n.width * n.height)])
+    return n.resize((size, size), Image.BILINEAR).filter(ImageFilter.GaussianBlur(2))
+
+
+def apply_noise(img, n):
+    r, g, b, a = img.split()
+    shade = n.point(lambda v: v - 128)
+    out = []
+    for ch in (r, g, b):
+        out.append(ImageChops.add(ch, shade.point(lambda v: v if v < 128 else 0)))
+    return Image.merge("RGBA", (*out, a))
+
+
+def ring():
+    size = 512 * SS
+    c = size / 2
+    s = SS
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+
+    stone = radial_gradient(size // 8, size / 16, 80 * s / 8, 240 * s / 8, (60, 54, 45), STONE_DARK).resize((size, size), Image.BILINEAR)
+    stone = apply_noise(stone, noise(size, 18, 1))
+    img.paste(stone, (0, 0), annulus_mask(size, c, 80 * s, 240 * s))
+
+    bronze_outer = radial_gradient(size // 8, size / 16, 236 * s / 8, 254 * s / 8, BRONZE_LIGHT, BRONZE_DARK).resize((size, size), Image.BILINEAR)
+    img.paste(bronze_outer, (0, 0), annulus_mask(size, c, 238 * s, 252 * s))
+    d = ImageDraw.Draw(img)
+    circle(d, c, 252 * s, outline=BRONZE_DARK + (255,), width=3 * s)
+    circle(d, c, 238 * s, outline=BRONZE_DARK + (255,), width=2 * s)
+    circle(d, c, 245 * s, outline=BRONZE_LIGHT + (160,), width=1 * s)
+
+    # inner disc and bronze band
+    center = radial_gradient(size // 8, size / 16, 0, 72 * s / 8, (52, 46, 38), (28, 24, 20)).resize((size, size), Image.BILINEAR)
+    center = apply_noise(center, noise(size, 12, 2))
+    m = Image.new("L", (size, size), 0)
+    circle(ImageDraw.Draw(m), c, 72 * s, fill=255)
+    img.paste(center, (0, 0), m)
+    bronze_inner = radial_gradient(size // 8, size / 16, 70 * s / 8, 84 * s / 8, BRONZE_DARK, BRONZE_LIGHT).resize((size, size), Image.BILINEAR)
+    img.paste(bronze_inner, (0, 0), annulus_mask(size, c, 72 * s, 82 * s))
+    d = ImageDraw.Draw(img)
+    circle(d, c, 82 * s, outline=BRONZE_DARK + (255,), width=2 * s)
+    circle(d, c, 72 * s, outline=BRONZE_DARK + (255,), width=2 * s)
+
+    # (the cardinal diamonds were replaced by the element gems, see gems())
+    for angle in ():
+        a = math.radians(angle)
+        x, y = c + math.sin(a) * 247 * s, c - math.cos(a) * 247 * s
+        r = 13 * s
+        pts = [(x, y - r), (x + r * 0.75, y), (x, y + r), (x - r * 0.75, y)]
+        rot = [(x + (px - x) * math.cos(a) - (py - y) * math.sin(a), y + (px - x) * math.sin(a) + (py - y) * math.cos(a)) for px, py in pts]
+        d.polygon(rot, fill=BRONZE_LIGHT + (255,), outline=BRONZE_DARK + (255,), width=2 * s)
+        circle(d, x, y, 3 * s, fill=GOLD + (255,))
+    save(finish(img, 512), "Ring")
+
+
+def wedge(n):
+    size = 256 * SS
+    c = size / 2
+    r_in, r_out = 41 * SS, 119 * SS
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    mask = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(mask)
+    half = 180 / n
+    if n == 1:
+        circle(d, c, r_out, fill=255)
+    else:
+        # PIL angles: 0 = right, clockwise. Our 0 = up -> -90.
+        d.pieslice((c - r_out, c - r_out, c + r_out, c + r_out), -90 - half, -90 + half, fill=255)
+    circle(d, c, r_in, fill=0)
+    glow = radial_gradient(size // 4, size / 8, r_in / 4, r_out / 4, (190, 130, 30), (255, 225, 130)).resize((size, size), Image.BILINEAR)
+    alpha = mask.point(lambda v: int(v * 0.82))
+    img.paste(glow, (0, 0), alpha)
+    edge = mask.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.MaxFilter(9))
+    edge = ImageChops.multiply(edge, mask.filter(ImageFilter.MaxFilter(13)))
+    img.paste(Image.new("RGBA", (size, size), (255, 225, 140, 255)), (0, 0), edge.filter(ImageFilter.GaussianBlur(3)))
+    save(finish(img, 256), "Wedge%d" % n)
+
+
+def gradient_shape(size, mask, top, bottom):
+    grad = vertical_gradient(size, size, top, bottom)
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    out.paste(grad, (0, 0), mask)
+    return out
+
+
+def with_outline(shape_mask, fill_img, outline, width):
+    size = shape_mask.width
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    out.paste(Image.new("RGBA", (size, size), outline + (255,)), (0, 0), shape_mask.filter(ImageFilter.MaxFilter(width * 2 + 1)))
+    out.alpha_composite(fill_img)
+    shadow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    shadow.paste(Image.new("RGBA", (size, size), (0, 0, 0, 150)), (0, 0), shape_mask.filter(ImageFilter.MaxFilter(width * 4 + 1)).filter(ImageFilter.GaussianBlur(width * 2)))
+    shadow.alpha_composite(out)
+    return shadow
+
+
+def symbol_mountain():
+    size = 128 * SS
+    s = size / 128
+    m = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(m)
+    d.polygon([(10 * s, 104 * s), (52 * s, 26 * s), (72 * s, 60 * s), (86 * s, 42 * s), (118 * s, 104 * s)], fill=255)
+    img = gradient_shape(size, m, (255, 226, 140), (176, 112, 30))
+    dd = ImageDraw.Draw(img)
+    dd.line([(52 * s, 26 * s), (46 * s, 60 * s), (36 * s, 104 * s)], fill=(120, 74, 18, 255), width=int(3 * s))
+    dd.line([(86 * s, 42 * s), (90 * s, 70 * s), (100 * s, 104 * s)], fill=(120, 74, 18, 255), width=int(3 * s))
+    dd.polygon([(52 * s, 26 * s), (42 * s, 45 * s), (50 * s, 42 * s), (56 * s, 48 * s), (62 * s, 43 * s)], fill=(255, 245, 205, 255))
+    save(finish(with_outline(m, img, (70, 42, 10), int(2 * s)), 128), "Symbol-earth")
+
+
+def symbol_drop():
+    size = 128 * SS
+    s = size / 128
+    m = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(m)
+    cx, cy, r = 64 * s, 80 * s, 32 * s
+    pts = [(cx, 12 * s)]
+    for i in range(0, 181):
+        a = math.radians(-35 + i * (250 / 180))
+        pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+    d.polygon(pts, fill=255)
+    circle(d, cx, cy, r, fill=255)
+    img = gradient_shape(size, m, (150, 225, 255), (20, 90, 200))
+    dd = ImageDraw.Draw(img)
+    dd.arc((cx - 20 * s, cy - 20 * s, cx + 14 * s, cy + 14 * s), 120, 300, fill=(225, 248, 255, 255), width=int(5 * s))
+    dd.arc((cx - 8 * s, cy - 8 * s, cx + 8 * s, cy + 8 * s), 300, 120, fill=(225, 248, 255, 255), width=int(4 * s))
+    save(finish(with_outline(m, img, (10, 40, 90), int(2 * s)), 128), "Symbol-water")
+
+
+def symbol_wind():
+    size = 128 * SS
+    s = size / 128
+    m = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(m)
+    w = int(9 * s)
+
+    def stroke(y, x0, x1, curl):
+        d.line([(x0 * s, y * s), (x1 * s, y * s)], fill=255, width=w)
+        circle(d, x0 * s, y * s, w / 2, fill=255)
+        d.arc(((x1 - curl) * s, (y - 2 * curl) * s, (x1 + curl) * s, y * s), 270, 180 + 360, fill=255, width=w)
+
+    stroke(40, 14, 84, 17)
+    stroke(68, 26, 100, 15)
+    stroke(92, 10, 70, 13)
+    img = gradient_shape(size, m, (170, 255, 245), (30, 150, 160))
+    save(finish(with_outline(m, img, (10, 60, 70), int(2 * s)), 128), "Symbol-air")
+
+
+def flame_polygon(s, cx, base, width, height, lean):
+    pts = []
+    for i in range(0, 101):
+        t = i / 100
+        y = base - t * height
+        half = width * math.sin(math.pi * min(1, t * 1.15)) ** 0.9 * (1 - t) ** 0.35
+        pts.append(((cx + half + lean * t ** 2) * s, y * s))
+    for i in range(100, -1, -1):
+        t = i / 100
+        y = base - t * height
+        half = width * math.sin(math.pi * min(1, t * 1.15)) ** 0.9 * (1 - t) ** 0.35
+        pts.append(((cx - half + lean * t ** 2) * s, y * s))
+    return pts
+
+
+def symbol_fire():
+    size = 128 * SS
+    s = size / 128
+    m = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(m)
+    d.polygon(flame_polygon(s, 64, 116, 40, 104, 6), fill=255)
+    d.polygon(flame_polygon(s, 40, 112, 18, 64, -8), fill=255)
+    d.polygon(flame_polygon(s, 90, 112, 18, 70, 8), fill=255)
+    img = gradient_shape(size, m, (255, 200, 60), (210, 50, 10))
+    inner = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(inner).polygon(flame_polygon(s, 64, 114, 18, 60, 2), fill=255)
+    img.alpha_composite(gradient_shape(size, inner, (255, 250, 190), (255, 170, 40)))
+    save(finish(with_outline(m, img, (90, 20, 0), int(2 * s)), 128), "Symbol-fire")
+
+
+def lock():
+    size = 64 * SS
+    s = size / 64
+    m = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(m)
+    d.arc((18 * s, 6 * s, 46 * s, 38 * s), 180, 360, fill=255, width=int(6 * s))
+    d.line([(21 * s, 22 * s), (21 * s, 30 * s)], fill=255, width=int(6 * s))
+    d.line([(43 * s, 22 * s), (43 * s, 30 * s)], fill=255, width=int(6 * s))
+    d.rounded_rectangle((12 * s, 28 * s, 52 * s, 58 * s), radius=5 * s, fill=255)
+    img = gradient_shape(size, m, (235, 225, 200), (130, 120, 100))
+    dd = ImageDraw.Draw(img)
+    circle(dd, 32 * s, 40 * s, 4 * s, fill=(40, 34, 28, 255))
+    dd.line([(32 * s, 42 * s), (32 * s, 50 * s)], fill=(40, 34, 28, 255), width=int(3 * s))
+    save(finish(with_outline(m, img, (30, 26, 20), int(2 * s)), 64), "Lock")
+
+
+def icon_ring():
+    size = 128 * SS
+    c = size / 2
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    band = radial_gradient(size // 4, size / 8, 50 * SS / 4, 62 * SS / 4, BRONZE_LIGHT, BRONZE_DARK).resize((size, size), Image.BILINEAR)
+    img.paste(band, (0, 0), annulus_mask(size, c, 52 * SS, 62 * SS))
+    d = ImageDraw.Draw(img)
+    circle(d, c, 62 * SS, outline=BRONZE_DARK + (255,), width=2 * SS)
+    circle(d, c, 52 * SS, outline=BRONZE_DARK + (255,), width=2 * SS)
+    save(finish(img, 128), "IconRing")
+
+
+def plate():
+    w, h = 256 * SS, 64 * SS
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    inset = 14 * SS
+    d.rounded_rectangle((inset, 8 * SS, w - inset, h - 8 * SS), radius=8 * SS, fill=(30, 26, 22, 235), outline=BRONZE + (255,), width=3 * SS)
+    d.rounded_rectangle((inset + 5 * SS, 13 * SS, w - inset - 5 * SS, h - 13 * SS), radius=5 * SS, outline=BRONZE_DARK + (255,), width=1 * SS)
+    for x in (inset, w - inset):
+        r = 10 * SS
+        y = h / 2
+        d.polygon([(x, y - r), (x + r * 0.8, y), (x, y + r), (x - r * 0.8, y)], fill=BRONZE_LIGHT + (255,), outline=BRONZE_DARK + (255,), width=2 * SS)
+    save(img.resize((256, 64), Image.LANCZOS), "Plate")
+
+
+
+ELEMENT_GLOW = {
+    "earth": (255, 200, 80),
+    "water": (90, 180, 255),
+    "air": (90, 240, 230),
+    "fire": (255, 130, 40),
+}
+
+
+def load(name):
+    return Image.open(os.path.join(OUT, name + ".tga")).convert("RGBA")
+
+
+def add_glow(img, color, radius, strength=1.0):
+    alpha = img.split()[3].filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(radius))
+    alpha = alpha.point(lambda v: min(255, int(v * strength)))
+    glow = Image.new("RGBA", img.size, color + (0,))
+    glow.putalpha(alpha)
+    glow.alpha_composite(img)
+    return glow
+
+
+def glow_symbols():
+    """Soft element-colored glow around the element symbols (Runenkreis look)."""
+    for key, color in ELEMENT_GLOW.items():
+        img = load("Symbol-" + key)
+        # shrink slightly so the glow fits into the canvas
+        small = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        small.alpha_composite(img.resize((108, 108), Image.LANCZOS), (10, 10))
+        save(add_glow(small, color, 7, 1.3), "Symbol-" + key)
+
+
+def mouse_icon():
+    size = 64 * SS
+    s = SS
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    col = BRONZE_LIGHT + (255,)
+    d.rounded_rectangle((20 * s, 18 * s, 44 * s, 58 * s), radius=12 * s, outline=col, width=3 * s)
+    d.line([(32 * s, 18 * s), (32 * s, 32 * s)], fill=col, width=2 * s)
+    d.line([(20 * s, 32 * s), (44 * s, 32 * s)], fill=col, width=2 * s)
+    d.rounded_rectangle((29 * s, 22 * s, 35 * s, 29 * s), radius=2 * s, fill=GOLD + (255,))
+    for x0, x1 in ((24, 21), (32, 32), (40, 43)):
+        d.line([(x0 * s, 13 * s), (x1 * s, 6 * s)], fill=GOLD + (255,), width=3 * s)
+    save(add_glow(finish(img, 64), (255, 200, 80), 2, 0.8), "Mouse")
+
+
+def rune_engraving():
+    size = 64 * SS
+    s = SS
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    tri = [(32 * s, 8 * s), (56 * s, 52 * s), (8 * s, 52 * s)]
+    inner = [(32 * s, 24 * s), (44 * s, 46 * s), (20 * s, 46 * s)]
+    shift = 2 * s
+    d.polygon([(x + shift, y + shift) for x, y in tri], outline=(120, 105, 85, 150), width=3 * s)
+    d.polygon(tri, outline=(12, 10, 8, 220), width=3 * s)
+    d.polygon(inner, outline=(12, 10, 8, 200), width=2 * s)
+    d.line([(32 * s, 24 * s), (32 * s, 52 * s)], fill=(12, 10, 8, 200), width=2 * s)
+    save(finish(img, 64), "Rune")
+
+
+def panel():
+    """Settings window background, 512x512 (two-column window, ~600x480 in game)."""
+    w, h = 512 * SS, 512 * SS
+    s = SS
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    stone = Image.new("RGBA", (w, h), (30, 27, 23, 245))
+    stone = apply_noise(stone, noise(w, 10, 5).resize((w, h)))
+    m = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(m).rounded_rectangle((4 * s, 4 * s, w - 4 * s, h - 4 * s), radius=10 * s, fill=245)
+    img.paste(stone, (0, 0), m)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((4 * s, 4 * s, w - 4 * s, h - 4 * s), radius=10 * s, outline=BRONZE + (255,), width=4 * s)
+    d.rounded_rectangle((10 * s, 10 * s, w - 10 * s, h - 10 * s), radius=7 * s, outline=BRONZE_DARK + (255,), width=1 * s)
+    for x, y in ((8, 8), (w / s - 8, 8), (8, h / s - 8), (w / s - 8, h / s - 8)):
+        r = 9 * s
+        d.polygon([(x * s, y * s - r), (x * s + r, y * s), (x * s, y * s + r), (x * s - r, y * s)], fill=BRONZE_LIGHT + (255,), outline=BRONZE_DARK + (255,), width=2 * s)
+    save(img.resize((512, 512), Image.LANCZOS), "Panel")
+
+
+def section_header():
+    w, h = 256 * SS, 32 * SS
+    s = SS
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle((14 * s, 4 * s, w - 4 * s, h - 6 * s), fill=(44, 38, 31, 230))
+    d.line([(14 * s, h - 6 * s), (w - 4 * s, h - 6 * s)], fill=BRONZE + (255,), width=2 * s)
+    d.line([(14 * s, 4 * s), (w - 4 * s, 4 * s)], fill=BRONZE_DARK + (255,), width=1 * s)
+    r = 9 * s
+    d.polygon([(10 * s, h / 2 - r), (10 * s + r, h / 2), (10 * s, h / 2 + r), (10 * s - r, h / 2)], fill=BRONZE_LIGHT + (255,), outline=BRONZE_DARK + (255,), width=2 * s)
+    save(img.resize((256, 32), Image.LANCZOS), "Header")
+
+
+def card(selected):
+    size = 128 * SS
+    s = SS
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((6 * s, 6 * s, size - 6 * s, size - 6 * s), radius=6 * s, fill=(26, 23, 20, 235), outline=(BRONZE if not selected else GOLD) + (255,), width=(2 if not selected else 3) * s)
+    img = finish(img, 128)
+    if selected:
+        img = add_glow(img, (255, 190, 60), 4, 1.0)
+    save(img, "CardSelected" if selected else "Card")
+
+
+def checkbox():
+    size = 32 * SS
+    s = SS
+    box = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(box)
+    d.rounded_rectangle((3 * s, 3 * s, 29 * s, 29 * s), radius=4 * s, fill=(26, 23, 20, 255), outline=BRONZE_LIGHT + (255,), width=2 * s)
+    save(finish(box, 32), "CheckBox")
+    mark = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(mark)
+    d.line([(8 * s, 16 * s), (14 * s, 23 * s), (25 * s, 8 * s)], fill=GOLD + (255,), width=4 * s, joint="curve")
+    save(add_glow(finish(mark, 32), (255, 190, 60), 1.5, 1.0), "CheckMark")
+    # finer tick for the options (the first one looked heavy on large screens)
+    thin = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(thin)
+    d.line([(9 * s, 16.5 * s), (14 * s, 22 * s), (24 * s, 9.5 * s)], fill=GOLD + (255,), width=int(2.4 * s), joint="curve")
+    save(add_glow(finish(thin, 32), (255, 190, 60), 1.0, 0.6), "CheckMarkThin")
+
+
+def slider_parts():
+    w, h = 256 * SS, 16 * SS
+    s = SS
+    track = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(track)
+    d.rounded_rectangle((2 * s, 3 * s, w - 2 * s, h - 3 * s), radius=5 * s, fill=(18, 16, 14, 255), outline=BRONZE + (255,), width=2 * s)
+    save(track.resize((256, 16), Image.LANCZOS), "SliderTrack")
+    fill = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    grad = vertical_gradient(w, h, (255, 220, 120), (190, 120, 30))
+    m = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(m).rounded_rectangle((4 * s, 5 * s, w - 4 * s, h - 5 * s), radius=3 * s, fill=255)
+    fill.paste(grad, (0, 0), m)
+    save(fill.resize((256, 16), Image.LANCZOS), "SliderFill")
+    size = 32 * SS
+    thumb = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(thumb)
+    c = size / 2
+    r = 13 * s
+    d.polygon([(c, c - r), (c + r, c), (c, c + r), (c - r, c)], fill=BRONZE_LIGHT + (255,), outline=BRONZE_DARK + (255,), width=2 * s)
+    d.polygon([(c, c - r / 2), (c + r / 2, c), (c, c + r / 2), (c - r / 2, c)], fill=GOLD + (255,))
+    save(finish(thumb, 32), "SliderThumb")
+
+
+LOGO = os.path.join(os.path.dirname(__file__), "..", "logo", "PNG")
+GEM_COLORS = {"earth": (255, 190, 60), "water": (60, 140, 255), "air": (60, 220, 200), "fire": (255, 110, 30)}
+
+
+def logos():
+    """Totemruf logo (supplied artwork in logo/PNG) as game textures."""
+    def src(kind, size):
+        return Image.open(os.path.join(LOGO, "Totemruf-%s-%d.png" % (kind, size))).convert("RGBA")
+    save(src("Maske", 256), "Logo-Mask")
+    save(src("Wappen", 256), "Logo-Crest")
+    save(src("Kompakt", 64), "Logo-Compact")
+    # glowing eyes of the mask for the call animation: the cyan pixels, blurred
+    mask = src("Maske", 256)
+    px = mask.load()
+    m = Image.new("L", mask.size, 0)
+    mp = m.load()
+    for y in range(mask.height):
+        for x in range(mask.width):
+            cr, cg, cb, ca = px[x, y]
+            if ca > 0 and cg > 170 and cb > 170 and cr < 150:
+                mp[x, y] = 255
+    m = m.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(8))
+    glow = Image.new("RGBA", mask.size, (90, 255, 245, 0))
+    glow.putalpha(m)
+    save(glow, "Logo-MaskEyes")
+
+
+def gems():
+    """Element gems (as on the crest) for the four cardinal points of the ring,
+    each already turned to face the ring center."""
+    for i, key in enumerate(("earth", "water", "air", "fire")):
+        color = GEM_COLORS[key]
+        w, h = 46 * SS, 30 * SS
+        img = Image.new("RGBA", (64 * SS, 64 * SS), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        ox, oy = 9 * SS, 17 * SS
+        d.polygon([(ox, oy), (ox + w, oy), (ox + w - 8 * SS, oy + h), (ox + 8 * SS, oy + h)], fill=BRONZE_DARK + (255,))
+        d.polygon([(ox + 3 * SS, oy + 3 * SS), (ox + w - 3 * SS, oy + 3 * SS), (ox + w - 10 * SS, oy + h - 3 * SS), (ox + 10 * SS, oy + h - 3 * SS)], fill=BRONZE_LIGHT + (255,))
+        d.polygon([(ox + 7 * SS, oy + 6 * SS), (ox + w - 7 * SS, oy + 6 * SS), (ox + w - 13 * SS, oy + h - 6 * SS), (ox + 13 * SS, oy + h - 6 * SS)], fill=tuple(int(c * 0.65) for c in color) + (255,))
+        d.polygon([(ox + 9 * SS, oy + 7 * SS), (ox + w - 9 * SS, oy + 7 * SS), (ox + w - 12 * SS, oy + 13 * SS), (ox + 12 * SS, oy + 13 * SS)], fill=tuple(min(255, int(c * 1.15 + 40)) for c in color) + (255,))
+        img = finish(img, 64).rotate(-i * 90, resample=Image.BICUBIC)
+        save(add_glow(img, color, 3, 0.9), "Gem-" + key)
+
+
+def waves():
+    """Sound waves next to the mask (bar handle) and expanding wave ring (call animation)."""
+    size = 64 * SS
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for r in (14, 24):
+        d.arc((4 * SS - r * SS, 32 * SS - r * SS, 4 * SS + r * SS, 32 * SS + r * SS), -50, 50, fill=BRONZE_LIGHT + (255,), width=5 * SS)
+    save(finish(img, 64), "Waves")
+    size = 256 * SS
+    ring_img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    m = annulus_mask(size, size / 2, 104 * SS, 120 * SS).filter(ImageFilter.GaussianBlur(5 * SS))
+    ring_img.paste(Image.new("RGBA", (size, size), (140, 255, 240, 255)), (0, 0), m)
+    save(finish(ring_img, 256), "WaveRing")
+
+
+def selection_parts():
+    """Selected state for option buttons: a gold variant of the plate and a
+    gold outline for list entries / input fields."""
+    w, h = 256 * SS, 64 * SS
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    inset = 14 * SS
+    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).rounded_rectangle((inset, 8 * SS, w - inset, h - 8 * SS), radius=8 * SS,
+                                           outline=GOLD + (200,), width=6 * SS)
+    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(4 * SS)))
+    d.rounded_rectangle((inset, 8 * SS, w - inset, h - 8 * SS), radius=8 * SS, fill=(58, 44, 22, 240),
+                        outline=GOLD + (255,), width=3 * SS)
+    d.rounded_rectangle((inset + 5 * SS, 13 * SS, w - inset - 5 * SS, h - 13 * SS), radius=5 * SS,
+                        outline=(255, 235, 170, 140), width=1 * SS)
+    for x in (inset, w - inset):
+        r = 10 * SS
+        y = h / 2
+        d.polygon([(x, y - r), (x + r * 0.8, y), (x, y + r), (x - r * 0.8, y)], fill=GOLD + (255,),
+                  outline=BRONZE_DARK + (255,), width=2 * SS)
+    save(img.resize((256, 64), Image.LANCZOS), "PlateSelected")
+
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((3 * SS, 3 * SS, w - 3 * SS, h - 3 * SS), radius=7 * SS, fill=GOLD + (34,),
+                        outline=GOLD + (255,), width=2 * SS)
+    save(img.resize((256, 64), Image.LANCZOS), "ListSelected")
+
+
+def keycap():
+    """Small key plate for the key labels on ring segments and bar buttons."""
+    w, h = 64 * SS, 32 * SS
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((2 * SS, 2 * SS, w - 2 * SS, h - 2 * SS), radius=8 * SS,
+                        fill=(16, 14, 12, 235), outline=BRONZE_LIGHT + (255,), width=3 * SS)
+    d.line([(9 * SS, 7 * SS), (w - 9 * SS, 7 * SS)], fill=(255, 235, 180, 70), width=2 * SS)
+    save(img.resize((64, 32), Image.LANCZOS), "KeyCap")
+
+
+def info_icon():
+    """Small round bronze "i" for the explanations in the settings window."""
+    size = 32 * SS
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    c = size / 2
+    circle(d, c, 14 * SS, fill=(34, 29, 23, 255), outline=BRONZE_LIGHT + (255,), width=2 * SS)
+    circle(d, c, 8.5 * SS - 0.5 * SS, fill=None)
+    circle(d, c, c - 9 * SS, 2.2 * SS, fill=GOLD + (255,))
+    d.rounded_rectangle((c - 2 * SS, c - 3 * SS, c + 2 * SS, c + 9 * SS), radius=1 * SS, fill=GOLD + (255,))
+    save(finish(img, 32), "Info")
+
+
+def timer_parts():
+    """Duration display (design T-B): soft dot for the arc, glow ring for the
+    standing totem (both white, tinted in game) and a plate for the time."""
+    size = 32 * SS
+    dot = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    m = Image.new("L", (size, size), 0)
+    circle(ImageDraw.Draw(m), size / 2, 9 * SS, fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(4 * SS))
+    dot.paste(Image.new("RGBA", (size, size), (255, 255, 255, 255)), (0, 0), m)
+    save(finish(dot, 32), "ArcDot")
+
+    size = 128 * SS
+    ring_img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    m = annulus_mask(size, size / 2, 50 * SS, 58 * SS).filter(ImageFilter.GaussianBlur(4 * SS))
+    core = annulus_mask(size, size / 2, 52 * SS, 56 * SS)
+    m = ImageChops.lighter(m, core)
+    ring_img.paste(Image.new("RGBA", (size, size), (255, 255, 255, 255)), (0, 0), m)
+    save(finish(ring_img, 128), "ActiveRing")
+
+    w, h = 128 * SS, 32 * SS
+    pill = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(pill).rounded_rectangle((2 * SS, 2 * SS, w - 2 * SS, h - 2 * SS), radius=13 * SS,
+                                           fill=(20, 17, 14, 230), outline=BRONZE_LIGHT + (255,), width=2 * SS)
+    save(pill.resize((128, 32), Image.LANCZOS), "Pill")
+
+
+def bar_preview():
+    """Theme card preview of the bar: element row with the earth totems above."""
+    size = 512
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    colors = [ELEMENT_GLOW[k] for k in ("earth", "fire", "water", "air")]
+
+    def frame(x0, y0, x1, y1):
+        d.rounded_rectangle((x0, y0, x1, y1), radius=14, fill=(16, 13, 11, 240), outline=(205, 166, 90, 255), width=6)
+
+    def tile(x, y, s, color, symbol=None):
+        d.rectangle((x - 4, y - 4, x + s + 4, y + s + 4), fill=(8, 8, 8, 255), outline=(120, 110, 95, 255), width=3)
+        d.rectangle((x, y, x + s, y + s), fill=tuple(int(c * 0.5) for c in color) + (255,))
+        if symbol:
+            img.alpha_composite(load("Symbol-" + symbol).resize((s, s), Image.LANCZOS), (x, y))
+
+    frame(20, 300, 492, 430)
+    for i, (key, color) in enumerate(zip(("earth", "fire", "water", "air"), colors)):
+        tile(44 + i * 100, 322, 80, color, key)
+    d.rounded_rectangle((40, 318, 128, 406), radius=4, outline=(255, 215, 80, 255), width=5)
+    frame(20, 130, 460, 270)
+    for i in range(4):
+        tile(44 + i * 104, 156, 84, (170, 150, 110))
+    save(img.resize((128, 128), Image.LANCZOS), "Theme-bar")
+
+
+def minimap_icon():
+    """Minimap button / addon list icon: the four element symbols on a dark disc."""
+    size = 64 * SS
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    c = size / 2
+    circle(d, c, 31 * SS, fill=(30, 26, 22, 255), outline=BRONZE + (255,), width=2 * SS)
+    img = finish(img, 64)
+    for key, (x, y) in (("earth", (32, 15)), ("water", (49, 32)), ("air", (32, 49)), ("fire", (15, 32))):
+        sym = load("Symbol-" + key).resize((26, 26), Image.LANCZOS)
+        img.alpha_composite(sym, (x - 13, y - 13))
+    save(img, "MinimapIcon")
+
+
+def dash():
+    img = Image.new("RGBA", (16, 4), (0, 0, 0, 0))
+    ImageDraw.Draw(img).rectangle((0, 0, 9, 3), fill=(255, 215, 120, 255))
+    save(img, "Dash")
+    save(img.rotate(90, expand=True), "DashV")
+
+
+def theme_previews():
+    """Small preview images for the theme cards in the settings window."""
+    for theme in ("runes",):
+        img = load("Ring").copy()
+        d = ImageDraw.Draw(img)
+        for i in range(4):
+            a = math.radians(45 + i * 90)
+            d.line([(256 + math.sin(a) * 82, 256 - math.cos(a) * 82), (256 + math.sin(a) * 238, 256 - math.cos(a) * 238)], fill=(60, 40, 18, 255), width=6)
+        for i, key in enumerate(("earth", "water", "air", "fire")):
+            a = math.radians(i * 90)
+            x, y = 256 + math.sin(a) * 160, 256 - math.cos(a) * 160
+            if theme == "runes":
+                sym = load("Symbol-" + key).resize((120, 120), Image.LANCZOS)
+                img.alpha_composite(sym, (int(x - 60), int(y - 60)))
+            else:
+                tile = Image.new("RGBA", (104, 104), tuple(int(c * 0.45) for c in ELEMENT_GLOW[key]) + (255,))
+                ImageDraw.Draw(tile).rectangle((0, 0, 103, 103), outline=BRONZE_LIGHT + (255,), width=4)
+                tile.alpha_composite(load("Symbol-" + key).resize((96, 96), Image.LANCZOS), (4, 4))
+                img.alpha_composite(tile, (int(x - 52), int(y - 52)))
+        if theme == "runes":
+            img.alpha_composite(load("Logo-Mask").resize((120, 120), Image.LANCZOS), (196, 196))
+            for i, key in enumerate(("earth", "water", "air", "fire")):
+                a = math.radians(i * 90)
+                gx, gy = 256 + math.sin(a) * 236, 256 - math.cos(a) * 236
+                img.alpha_composite(load("Gem-" + key).resize((72, 72), Image.LANCZOS), (int(gx - 36), int(gy - 36)))
+        save(img.resize((128, 128), Image.LANCZOS), "Theme-" + theme)
+
+def circle_mask():
+    """Round cut for spell icons (SetMask / mask textures use the alpha).
+    Own file: the WoW Forever client has no TempPortraitAlphaMask."""
+    size = 128
+    img = Image.new("RGBA", (size * SS, size * SS), (255, 255, 255, 0))
+    ImageDraw.Draw(img).ellipse((SS * 2, SS * 2, size * SS - SS * 2, size * SS - SS * 2), fill=(255, 255, 255, 255))
+    save(finish(img, size), "CircleMask")
+
+
+ROUND_CROP = 0.08  # Blizzard icons carry a dark rim of about this share
+
+
+def circle_mask_inset():
+    """Like CircleMask, but the circle starts ROUND_CROP inside the edge: the
+    dark rim drawn into every icon falls outside. The client forbids tex
+    coords on masked textures, so the icon is drawn larger instead
+    (ns.RoundIcon, factor 1 / (1 - 2 * ROUND_CROP))."""
+    size = 128
+    inset = int(round(size * SS * ROUND_CROP))
+    img = Image.new("RGBA", (size * SS, size * SS), (255, 255, 255, 0))
+    ImageDraw.Draw(img).ellipse((inset, inset, size * SS - inset, size * SS - inset), fill=(255, 255, 255, 255))
+    save(finish(img, size), "CircleMaskInset")
+
+
+def scroll_parts():
+    """Scroll bar of the settings window: bronze capsule thumb (variant C)
+    and the small diamond caps of the rail (variant A)."""
+    w, h = 16 * SS, 64 * SS
+    thumb = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    grad = vertical_gradient(w, h, (255, 220, 130), (170, 110, 40))
+    m = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(m).rounded_rectangle((2 * SS, 1 * SS, w - 2 * SS, h - 1 * SS), radius=6 * SS, fill=255)
+    thumb.paste(grad, (0, 0), m)
+    ImageDraw.Draw(thumb).rounded_rectangle((2 * SS, 1 * SS, w - 2 * SS, h - 1 * SS), radius=6 * SS,
+                                            outline=(110, 70, 25, 255), width=SS)
+    save(thumb.resize((16, 64), Image.LANCZOS), "ScrollThumb")
+    s = 16 * SS
+    cap = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    c = s / 2
+    ImageDraw.Draw(cap).polygon([(c, 2 * SS), (s - 2 * SS, c), (c, s - 2 * SS), (2 * SS, c)],
+                                fill=(170, 130, 70, 255), outline=(90, 65, 30, 255))
+    save(cap.resize((16, 16), Image.LANCZOS), "ScrollCap")
+
+
+def radio():
+    """Round choice mark (one of several options): ring + gold dot."""
+    size = 32 * SS
+    s = SS
+    ring = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    ImageDraw.Draw(ring).ellipse((4 * s, 4 * s, 28 * s, 28 * s), fill=(26, 23, 20, 255), outline=BRONZE_LIGHT + (255,), width=2 * s)
+    save(finish(ring, 32), "Radio")
+    dot = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    grad = vertical_gradient(size, size, (255, 226, 140), (200, 135, 40))
+    m = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(m).ellipse((10 * s, 10 * s, 22 * s, 22 * s), fill=255)
+    dot.paste(grad, (0, 0), m)
+    save(add_glow(finish(dot, 32), (255, 190, 60), 1.0, 0.6), "RadioDot")
+
+
+if __name__ == "__main__":
+    radio()
+    scroll_parts()
+    circle_mask()
+    circle_mask_inset()
+    ring()
+    for n in range(1, 13):
+        wedge(n)
+    symbol_mountain()
+    symbol_drop()
+    symbol_wind()
+    symbol_fire()
+    lock()
+    icon_ring()
+    plate()
+    print("written to", os.path.abspath(OUT))
+    glow_symbols()
+    mouse_icon()
+    rune_engraving()
+    logos()
+    gems()
+    waves()
+    timer_parts()
+    selection_parts()
+    info_icon()
+    keycap()
+    panel()
+    section_header()
+    card(False)
+    card(True)
+    checkbox()
+    slider_parts()
+    dash()
+    theme_previews()
+    bar_preview()
+    print("done")

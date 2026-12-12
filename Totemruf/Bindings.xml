@@ -1,0 +1,20 @@
+<Bindings>
+    <Binding name="CLICK TotemrufSelectButton:LeftButton" header="TOTEMRUF" category="ADDONS"/>
+    <Binding name="CLICK TotemrufActiveSetButton:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufNextSetButton:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufPrevSetButton:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufField1Button:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufField2Button:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufField3Button:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufField4Button:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufField5Button:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufField6Button:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufField7Button:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufField8Button:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufSet1Button:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufSet2Button:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufSet3Button:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufSet4Button:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufSet5Button:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK TotemrufSet6Button:LeftButton" category="ADDONS"/>
+</Bindings>

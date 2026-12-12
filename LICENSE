@@ -1,0 +1,201 @@
+Totemruf
+Totem management for World of Warcraft
+
+Copyright (c) 2026 rustybyte-v
+All Rights Reserved.
+
+Totemruf Custom License
+Version 1.0 – December 2026
+
+ENGLISH
+
+The German translation is provided for information. In case of any
+discrepancy, the English version prevails.
+
+1. Ownership
+
+This license covers the Totemruf addon, including its source code,
+graphics, logo, textures, text and documentation (the "Software").
+rustybyte-v (the "author") reserves all rights the author holds in the
+Software under applicable law, except those expressly granted by this
+license. Third-party rights remain with their respective holders.
+
+2. Permitted use
+
+The author grants you a limited, non-exclusive, non-transferable,
+royalty-free license to download, install, update and use the Software
+for personal, non-commercial use in World of Warcraft. You may download
+the Software and obtain updates, including automatic updates, through
+channels authorized by the author, including the official Totemruf
+project page on CurseForge and the CurseForge app.
+
+You may modify the Software for your own personal, non-commercial use.
+The restrictions in section 3, including those on redistribution and
+the removal or alteration of copyright notices, also apply to modified
+versions.
+
+3. Restrictions
+
+Subject to sections 2, 7 and 8, you may not do any of the following
+without the author's prior written permission:
+
+a) Redistribute the Software or any part of it, including by uploading
+   it to websites, addon managers or file hosting services.
+b) Publish modified versions, derivative works or translations of the
+   Software, or use its code, graphics, textures, logo, text or
+   documentation in other projects.
+c) Remove or alter copyright notices or present the Software as your
+   own work.
+d) Use the Software commercially, including by selling it, bundling it
+   with a paid product or service, or charging for access to it.
+
+These restrictions do not apply to distribution platforms to the extent
+that a separate agreement with the author authorizes their activities.
+
+4. Feedback
+
+Bug reports, ideas and suggestions are welcome. By submitting feedback,
+you allow the author to use it free of charge to improve the Software.
+The author has no obligation to implement your suggestions or to credit
+you, subject to section 7.
+
+5. Disclaimer of warranty and liability
+
+The author provides the Software free of charge as a hobby project,
+"as is" and "as available". The author makes no guarantee regarding
+functionality, compatibility, availability or future updates.
+
+Nothing in this license excludes or limits liability for intentional
+misconduct, gross negligence, injury to life, body or health, or any
+other liability that cannot be excluded or limited under applicable law.
+
+6. Third-party content
+
+World of Warcraft®, World of Warcraft®: Forever™, Warcraft® and
+Blizzard Entertainment® are trademarks or registered trademarks
+of Blizzard Entertainment, Inc. in the United States and/or
+other countries.
+
+Spell icons and spell names are loaded dynamically from the game
+client at runtime and are not distributed as part of the Software.
+
+Totemruf is an independent, unofficial fan project and is not
+affiliated with, endorsed by or sponsored by Blizzard
+Entertainment, Inc.
+
+7. Statutory rights
+
+Nothing in this license restricts or excludes any rights you have under
+applicable law that cannot legally be waived or restricted.
+
+8. Screenshots, videos and streaming
+
+You may show the Software in screenshots, gameplay recordings,
+livestreams, tutorials and reviews, including monetized content. This
+permission is subject to the condition that you do not redistribute the
+Software, falsely claim ownership of it or falsely imply that the author
+endorses your content.
+
+
+DEUTSCH
+
+Totemruf – Totemverwaltung für World of Warcraft
+Version 1.0 – Dezember 2026
+
+Diese Übersetzung dient der Information. Bei Abweichungen ist die
+englische Fassung maßgeblich.
+
+1. Rechte an der Software
+
+Diese Lizenz gilt für das Addon Totemruf einschließlich Quellcode,
+Grafiken, Logo, Texturen, Texten und Dokumentation (die „Software“).
+rustybyte-v (der „Autor“) behält sich alle Rechte vor, die ihm nach
+geltendem Recht an der Software zustehen und die er mit dieser Lizenz
+nicht ausdrücklich einräumt. Rechte Dritter verbleiben bei den
+jeweiligen Rechteinhabern.
+
+2. Erlaubte Nutzung
+
+Der Autor räumt dir ein beschränktes, nicht ausschließliches, nicht
+übertragbares und unentgeltliches Recht ein, die Software für deinen
+persönlichen, nicht kommerziellen Gebrauch in World of Warcraft
+herunterzuladen, zu installieren, zu aktualisieren und zu nutzen.
+Du darfst die Software und ihre Updates einschließlich automatischer
+Updates über die vom Autor autorisierten Vertriebswege beziehen.
+Dazu gehören die offizielle Projektseite von Totemruf auf CurseForge
+und die CurseForge-App.
+
+Du darfst die Software für deinen persönlichen, nicht kommerziellen
+Gebrauch ändern. Die Einschränkungen in Abschnitt 3 gelten auch für
+geänderte Versionen. Das betrifft insbesondere die Weitergabe sowie
+das Entfernen oder Ändern von Urheberrechtshinweisen.
+
+3. Einschränkungen
+
+Vorbehaltlich der Abschnitte 2, 7 und 8 darfst du ohne vorherige
+schriftliche Erlaubnis des Autors Folgendes nicht tun:
+
+a) Die Software oder Teile davon weitergeben, auch durch Hochladen
+   auf Webseiten, in Addon-Manager oder bei Dateihostern.
+b) Veränderte Versionen, abgeleitete Werke oder Übersetzungen der
+   Software veröffentlichen oder ihren Code, ihre Grafiken, Texturen,
+   ihr Logo, ihre Texte oder ihre Dokumentation in anderen Projekten
+   verwenden.
+c) Urheberrechtshinweise entfernen oder ändern oder die Software als
+   dein eigenes Werk ausgeben.
+d) Die Software kommerziell nutzen, etwa durch Verkauf, Bündelung mit
+   einem kostenpflichtigen Produkt oder einer kostenpflichtigen
+   Dienstleistung oder durch Erheben einer Zugangsgebühr.
+
+Diese Einschränkungen gelten für Vertriebsplattformen insoweit nicht,
+als eine gesonderte Vereinbarung mit dem Autor ihre Tätigkeit erlaubt.
+
+4. Rückmeldungen
+
+Fehlerberichte, Ideen und Vorschläge sind willkommen. Mit dem Einsenden
+deiner Rückmeldung erlaubst du dem Autor, sie unentgeltlich zur
+Verbesserung der Software zu verwenden. Vorbehaltlich des Abschnitts 7
+ist der Autor weder zur Umsetzung deiner Vorschläge noch zur Nennung
+deines Namens verpflichtet.
+
+5. Gewährleistung und Haftung
+
+Der Autor stellt die Software im Rahmen eines Hobbyprojekts kostenlos
+„wie besehen“ und „wie verfügbar“ bereit. Er übernimmt keine Garantie
+für die Funktionsfähigkeit, Kompatibilität, Verfügbarkeit oder künftige
+Updates.
+
+Diese Lizenz schließt die Haftung für Vorsatz, grobe Fahrlässigkeit
+oder Schäden aus der Verletzung des Lebens, des Körpers oder der
+Gesundheit weder aus noch beschränkt sie diese. Gleiches gilt für jede
+weitere Haftung, die nach geltendem Recht weder ausgeschlossen noch
+beschränkt werden darf.
+
+6. Inhalte Dritter
+
+World of Warcraft®, World of Warcraft®: Forever™, Warcraft® und
+Blizzard Entertainment® sind Marken oder eingetragene Marken
+von Blizzard Entertainment, Inc. in den USA und/oder anderen
+Ländern.
+
+Zauber-Icons und Zaubernamen werden zur Laufzeit dynamisch aus
+dem Spielclient geladen und nicht mit der Software ausgeliefert.
+
+Totemruf ist ein unabhängiges, inoffizielles Fanprojekt und
+steht in keiner Verbindung zu Blizzard Entertainment, Inc.
+Das Projekt wird von Blizzard Entertainment, Inc. weder
+offiziell unterstützt noch gesponsert.
+
+7. Gesetzliche Rechte
+
+Diese Lizenz lässt alle Rechte unberührt, auf die du nach geltendem
+Recht nicht wirksam verzichten kannst oder die nach geltendem Recht
+nicht eingeschränkt werden dürfen.
+
+8. Screenshots, Videos und Streaming
+
+Du darfst die Software in Screenshots, Spielaufnahmen, Livestreams,
+Anleitungen und Rezensionen zeigen. Das gilt auch für monetarisierte
+Inhalte. Voraussetzung ist, dass du die Software dabei nicht
+weitergibst, sie nicht fälschlich als dein Eigentum ausgibst und nicht
+den falschen Eindruck erweckst, der Autor empfehle deine Inhalte.

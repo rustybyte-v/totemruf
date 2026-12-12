@@ -1,0 +1,25 @@
+# Local design work (not part of the addon or the repository)
+/mockup/
+/screenshots/
+
+# Logo sources: only the exported PNGs are needed (tools/generate_media.py)
+/logo/*
+!/logo/PNG/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Release builds
+/dist/
+*.zip
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
