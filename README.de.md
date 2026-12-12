@@ -270,4 +270,3 @@ Totemruf steht unter der **Totemruf Custom License 1.0**. Die verbindlichen Bedi
 - **Hobbyprojekt:** Totemruf wird kostenlos und ohne Garantie für Funktion, Kompatibilität oder künftige Updates bereitgestellt. Gesetzliche Rechte bleiben unberührt.
 
 **Inhalte Dritter:** World of Warcraft®, World of Warcraft®: Forever™, Warcraft® und Blizzard Entertainment® sind Marken oder eingetragene Marken von Blizzard Entertainment, Inc. in den USA und/oder anderen Ländern. Zauber-Icons und Zaubernamen werden zur Laufzeit dynamisch aus dem Spielclient geladen und nicht mit der Software ausgeliefert. Totemruf ist ein unabhängiges, inoffizielles Fanprojekt und steht in keiner Verbindung zu Blizzard Entertainment, Inc. Das Projekt wird von Blizzard Entertainment, Inc. weder offiziell unterstützt noch gesponsert.
-
