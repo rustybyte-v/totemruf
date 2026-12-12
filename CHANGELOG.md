@@ -3,35 +3,45 @@
 All notable changes to Totemruf. Versions follow
 [Semantic Versioning](https://semver.org/); dates are YYYY-MM-DD.
 
-## [Unreleased] - 0.8.0-dev
+## [1.0.0-beta.1] - 2026-12-12
 
-First feature-complete version, not yet released.
+First public version, released as a beta: every planned feature is done and
+tested in game, but feedback from other shamans is very welcome before 1.0.0.
+Tested with WoW Forever 1.60.1 (build 71346, interface 16001).
 
 ### Added
-- Rune Circle design: element -> totem ring with hold/point/release, click
-  selection, right click back/cancel, utility spells at the ring, rank fan.
-- Bar design: element or set tiles with totem rows, horizontal or vertical,
-  own size, spacing, logo option, set names, rank columns.
-- Totem sets (1-8 totems): pick in a ring, one per press in sequence, or all
-  at once via Call of the Elements; own set icons; active set with automatic
-  switching by situation (world, dungeon, raid, PvP).
-- Key bindings: open ring/bar, active set, next/previous set (also in
+- **Rune Circle:** element -> totem ring at a fixed place. Hold the key, point,
+  release; or tap the key and click. Right click goes back or cancels. Utility
+  spells (Totemic Call, Totemic Recall, Call of the Elements) at the ring,
+  optional rank fan with every learned rank.
+- **Bar:** Blizzard-style totem bar with element or set tiles and totem rows,
+  horizontal or vertical, own size and spacing, optional logo and set names,
+  rank columns, cooldowns and tooltips.
+- **Totem sets** (1-8 totems each): pick in a ring, one totem per key press in
+  sequence, or all at once via Call of the Elements. Own set icons from the
+  Blizzard icon selection. Active set chosen by hand or switched automatically
+  by situation (world, dungeon, raid, PvP).
+- **Key bindings:** open ring/bar, active set, next/previous set (also in
   combat), field keys 1-8, one key per set; key capture in the settings.
-- Visibility per design: only with the key, on mouseover, always; totem row
-  after placing: close, fade, keep open.
-- Remaining totem time in ring and bar, also in combat.
-- Profiles with a standard profile (recommended sets), copy, rename, delete,
-  export/import as text.
-- Settings window organized by use case, with info texts in English and
-  German, scrolling pages, window size and font options.
-- Minimap button, call animation, Blizzard spell tooltips, option to hide
-  Blizzard's totem bar.
+  Totemruf never overrides the player's Blizzard bindings.
+- **Visibility** per design: only with the key, on mouseover or always. Bar
+  totem row after placing: close, fade or keep open. Switching sets briefly
+  shows the new set.
+- **Remaining totem time** in ring and bar, also in combat.
+- **Profiles:** standard profile with recommended sets (Solo, Dungeon, Raid,
+  PvP), new/copy/rename/delete, export and import as text.
+- **Settings window** organized by use case (General, Ring, Bar, Sets, Key
+  bindings, Profiles) with explanations in English and German, scrolling
+  pages, window size and font options.
+- Minimap button, call animation when a totem stands, option to hide
+  Blizzard's totem bar, chat commands (`/totemruf`).
 
-### Fixed
-- Error flood in combat caused by secret values (totem info, cooldowns).
-- Round icons showed square edges on the WoW Forever client.
+### Known limitations
+- Totem durations in combat come from durations learned out of combat: place
+  each totem once out of combat. A totem destroyed in combat is only noticed
+  after the fight.
+- Settings that change secure buttons (design, profiles, editing sets) are
+  applied after combat.
+- One key press places at most one totem (game rule).
 
-### Developer
-- Pure logic in `Core/` with unit tests; secure snippets tested in plain Lua;
-  client smoke test with a fake WoW API.
-- Code documented with LuaLS annotations; architecture and development docs.
+[1.0.0-beta.1]: https://github.com/rustybyte-v/totemruf/releases/tag/v1.0.0-beta.1

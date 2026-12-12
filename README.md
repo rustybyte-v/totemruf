@@ -6,7 +6,7 @@
 
 <p align="center">
   Place totems with a single gesture – ring menu and totem bar for shamans on <b>WoW Forever</b>.<br>
-  Version 0.8.0-dev · tested with WoW Forever 1.60.1 (build 71346, interface 16001)
+  Version 1.0.0-beta.1 (beta) · tested with WoW Forever 1.60.1 (build 71346, interface 16001)
 </p>
 
 > **Hobby project.** Totemruf is made in my spare time. It is carefully tested but may still contain bugs. If you notice something, please let me know – see [Bug reports and feedback](#bug-reports-and-feedback).
