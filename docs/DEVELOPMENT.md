@@ -90,7 +90,8 @@ remember that the game only finds new texture files after a restart.
 1. Update the version in `Totemruf/Totemruf.toc` and `CHANGELOG.md`.
 2. Run `python tools/run_tests.py` and test in game (out of combat and in
    combat).
-3. Build the ZIP: the archive root contains the folder `Totemruf/` with
-   `Totemruf.toc` (only the addon folder, no development files).
+3. Build the ZIP with `python tools/build_zip.py`: it writes
+   `dist/Totemruf-<version>.zip` with the folder `Totemruf/` at the archive
+   root (only the addon folder, no development files).
 4. Unpack the ZIP into an empty `Interface/AddOns/` and start once with fresh
    saved variables.
