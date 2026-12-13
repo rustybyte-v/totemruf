@@ -78,6 +78,8 @@ return nil, true
 --- row" (totem row option) or "always show" says otherwise.
 local CAST_POST = [=[
 local bar = self:GetFrameRef("bar")
+-- a click ends a held bar gesture: the key release places nothing more
+bar:SetAttribute("gesture", nil)
 if bar:GetAttribute("keep-row") then return end
 for i = 1, 6 do
     local row = bar:GetFrameRef("row" .. i)
@@ -364,6 +366,8 @@ function Bar.Create()
         tile.timer:SetPoint("CENTER", tile, "CENTER", 0, 0)
         tile:RegisterForClicks("AnyUp")
         tile:SetAttribute("_onclick", TILE_ONCLICK)
+        -- bar gesture: hovering a tile while the key is held opens its row
+        SecureHandlerWrapScript(tile, "OnEnter", tile, ns.SecureSnippets.BAR_TILE_ENTER)
         -- shift-click on a set tile: make it the active set (after the secure click)
         tile:HookScript("PostClick", function(self)
             local index = IsShiftKeyDown() and self.key and tonumber(self.key:match("^set(%d+)$"))
@@ -554,6 +558,9 @@ function Bar.SetContent(byElement, utility, showRanks, resolveIcon, sets)
         x = x + TILE + gap
     end
     for i = #readyUtility + 1, #utilityButtons do utilityButtons[i]:Hide() end
+    -- utility buttons the bar gesture may place (refs "cast1".. on the bar)
+    for i, b in ipairs(utilityButtons) do SecureHandlerSetFrameRef(bar, "cast" .. i, b) end
+    bar:SetAttribute("cast-n", #utilityButtons)
     local fullLength = x - gap + PAD
     local fullW, fullH, smallW, smallH
     if vertical then
@@ -609,6 +616,17 @@ function Bar.SetContent(byElement, utility, showRanks, resolveIcon, sets)
             row.buttons[j]:Hide()
             for _, rb in ipairs(row.rankButtons[j] or {}) do rb:Hide() end
         end
+        -- every cast button of the row (totems and ranks) for the bar gesture
+        local casts = 0
+        for j, b in ipairs(row.buttons) do
+            casts = casts + 1
+            SecureHandlerSetFrameRef(row, "cast" .. casts, b)
+            for _, rb in ipairs(row.rankButtons[j] or {}) do
+                casts = casts + 1
+                SecureHandlerSetFrameRef(row, "cast" .. casts, rb)
+            end
+        end
+        row:SetAttribute("cast-n", casts)
         local width = PAD * 2 + math.max(1, #list) * (TILE + gap) - gap
         local height = PAD + bottom + TILE + (maxRanks > 0 and (math.max(gap, 4) + maxRanks * (SMALL + 4)) or 0)
         row:SetSize(width, height)

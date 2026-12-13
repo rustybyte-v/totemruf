@@ -3,6 +3,18 @@
 All notable changes to Totemruf. Versions follow
 [Semantic Versioning](https://semver.org/); dates are YYYY-MM-DD.
 
+## [1.0.0-beta.3] - 2026-12-13
+
+### Added
+- **Bar gesture** like the ring: hold the key, point at an element or set
+  (its row opens without a click), release over a totem to place it. A set
+  key with "Pick in ring" opens its row the same way. A quick tap leaves the
+  bar open for clicking.
+
+### Changed
+- In the bar design, whether the key hides the bar again now follows the
+  bar's own visibility setting (before: the ring's).
+
 ## [1.0.0-beta.2] - 2026-12-12
 
 ### Added
@@ -34,7 +46,8 @@ Tested with WoW Forever 1.60.1 (build 71346, interface 16001).
   by situation (world, dungeon, raid, PvP).
 - **Key bindings:** open ring/bar, active set, next/previous set (also in
   combat), field keys 1-8, one key per set; key capture in the settings.
-  Totemruf never overrides the player's Blizzard bindings.
+  Totemruf never assigns a key by itself; a key the player picks that is
+  already bound is taken over (like Blizzard's key bindings), with a notice.
 - **Visibility** per design: only with the key, on mouseover or always
   (default: always, so the ring is visible right after installing). Bar totem
   row after placing: close, fade or keep open. Switching sets briefly shows
@@ -57,5 +70,6 @@ Tested with WoW Forever 1.60.1 (build 71346, interface 16001).
   applied after combat.
 - One key press places at most one totem (game rule).
 
+[1.0.0-beta.3]: https://github.com/rustybyte-v/totemruf/releases/tag/v1.0.0-beta.3
 [1.0.0-beta.2]: https://github.com/rustybyte-v/totemruf/releases/tag/v1.0.0-beta.2
 [1.0.0-beta.1]: https://github.com/rustybyte-v/totemruf/releases/tag/v1.0.0-beta.1

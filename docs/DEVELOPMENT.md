@@ -37,8 +37,8 @@ facts about the game client see [CLIENT.md](CLIENT.md).
   (`Client/Ring.lua`). Never compare values that may be "secret" in combat;
   check them with `issecretvalue` first.
 - **No automation:** one key press places at most one totem.
-- **Bindings:** Totemruf never assigns keys itself and never overrides the
-  player's Blizzard bindings. Keys set in Totemruf are saved with
+- **Bindings:** Totemruf never assigns keys itself; only a key the player
+  picks in the key capture replaces its previous action (with a notice). Keys set in Totemruf are saved with
   `ns.SaveTotemrufBindings()` (character-specific bindings).
 - **Style:** 4 spaces, LF line endings, UTF-8 (`.editorconfig`). Locals over
   globals; the only globals are the saved variables, frame names and the

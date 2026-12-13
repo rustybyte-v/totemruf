@@ -15,6 +15,8 @@
 --   up:   center/outside -> close; element/set -> its totem ring;
 --         ready totem -> cast (sets type/spell and lets the click through);
 --         locked/empty -> mark the field only.
+-- Bar design: the same key shows the bar; while it is held, hovering a tile
+-- opens its row (BAR_TILE_ENTER) and releasing over a totem places it.
 -- With the attribute "persistent" (always show / mouseover) the resting
 -- state is the first ring instead of "closed"; every cast or cancel returns
 -- to it. tests/support/SelectionModel.lua is the plain-Lua reference model of
@@ -45,11 +47,14 @@ local view = ring:GetAttribute("view") or "closed"
 local rest = ring:GetAttribute("start-view") or "element"
 ring:SetAttribute("seq", (ring:GetAttribute("seq") or 0) + 1)
 
--- Bar theme: the binding only shows/hides the bar (it never casts itself);
--- a set key opens the bar with that set's row.
+-- Bar theme: pressing shows the bar (a set key with that set's row); while
+-- the key is held, hovering a tile opens its row (BAR_TILE_ENTER), and
+-- releasing over a totem places it. A tap leaves the bar open for clicking;
+-- the next press closes it again (unless "always show").
 if ring:GetAttribute("mode") == "bar" then
-    if down and button ~= "RightButton" then
-        local bar = self:GetFrameRef("bar")
+    if button == "RightButton" then return false end
+    local bar = self:GetFrameRef("bar")
+    if down then
         local setIndex = self:GetAttribute("open-set")
         if setIndex then
             bar:Show()
@@ -68,14 +73,57 @@ if ring:GetAttribute("mode") == "bar" then
             end
             bar:SetAttribute("open", "set" .. setIndex)
             bar:SetAttribute("open-prefix", "set-" .. setIndex .. "-")
-        elseif bar:IsShown() then
-            if not ring:GetAttribute("persistent") then bar:Hide() end
+            bar:SetAttribute("gesture", true)
+        elseif bar:IsShown() and not bar:GetAttribute("persistent") then
+            -- a bar left open by a tap: the next press closes it
+            bar:Hide()
+            ring:SetAttribute("result", "bar-closed")
+            return false
         else
             bar:Show()
+            bar:SetAttribute("gesture", true)
         end
-        ring:SetAttribute("result", "bar-toggle")
+        ring:SetAttribute("result", "bar-opened")
+        return false
     end
-    return false
+    -- release: place the totem under the mouse (row buttons, rank buttons,
+    -- utility spells); elsewhere the bar stays open for clicking
+    if not bar:GetAttribute("gesture") then return false end
+    bar:SetAttribute("gesture", nil)
+    local spell
+    for i = 0, 6 do
+        local holder = bar
+        if i > 0 then holder = bar:GetFrameRef("row" .. i) end
+        if holder and holder:IsShown() then
+            for k = 1, holder:GetAttribute("cast-n") or 0 do
+                local b = holder:GetFrameRef("cast" .. k)
+                if b and b:IsShown() and b:GetMousePosition() then
+                    spell = b:GetAttribute("spell") -- nil for a locked totem
+                end
+            end
+        end
+    end
+    if not spell then
+        ring:SetAttribute("result", "bar-tap")
+        return false
+    end
+    self:SetAttribute("type", "spell")
+    self:SetAttribute("spell", spell)
+    self:SetAttribute("*type*", "spell")
+    self:SetAttribute("*spell*", spell)
+    -- like a click in the bar: the row closes unless "keep open" / "fade"
+    if not bar:GetAttribute("keep-row") then
+        for i = 1, 6 do
+            local row = bar:GetFrameRef("row" .. i)
+            if row then row:Hide() end
+        end
+        bar:SetAttribute("open", nil)
+        bar:SetAttribute("open-prefix", nil)
+        if not bar:GetAttribute("persistent") then bar:Hide() end
+    end
+    ring:SetAttribute("result", "cast:" .. spell)
+    ring:SetAttribute("seq", (ring:GetAttribute("seq") or 0) + 1)
+    return nil, true
 end
 
 -- Right mouse button (only from the click area over the visible ring; the
@@ -439,6 +487,22 @@ end
 ring:SetAttribute("result", "cast:" .. spell)
 ring:SetAttribute("seq", (ring:GetAttribute("seq") or 0) + 1)
 return nil, true
+]=]
+
+--- Bar tile OnEnter (secure): while a key is held for the bar gesture
+--- (bar attribute "gesture"), hovering a tile opens its totem row.
+Snippets.BAR_TILE_ENTER = [=[
+local bar = self:GetFrameRef("bar")
+if not bar:GetAttribute("gesture") then return end
+local key = self:GetAttribute("group")
+if not key or bar:GetAttribute("open") == key then return end
+for i = 1, 6 do
+    local row = self:GetFrameRef("row" .. i)
+    if row then row:Hide() end
+end
+self:GetFrameRef("own"):Show()
+bar:SetAttribute("open", key)
+bar:SetAttribute("open-prefix", self:GetAttribute("prefix"))
 ]=]
 
 --- Post-click of the select button: the button never keeps a castable

@@ -6,7 +6,7 @@
 
 <p align="center">
   Place totems with a single gesture – ring menu and totem bar for shamans on <b>WoW Forever</b>.<br>
-  Version 1.0.0-beta.2 (beta) · tested with WoW Forever 1.60.1 (build 71346, interface 16001)
+  Version 1.0.0-beta.3 (beta) · tested with WoW Forever 1.60.1 (build 71346, interface 16001)
 </p>
 
 > **Hobby project.** Totemruf is made in my spare time. It is carefully tested but may still contain bugs. If you notice something, please let me know – see [Bug reports and feedback](#bug-reports-and-feedback).
@@ -114,7 +114,8 @@ The right click only acts while the mouse is over the visible ring. Everywhere e
 ### Bar
 
 - A click on an element or set opens its totem row above it (vertical bar: beside it). A click on a totem places it.
-- The key "Open ring / bar" shows and hides the bar.
+- **Gesture like the ring:** hold the key "Open ring / bar" – the bar appears. Point at an element or set: its row opens without a click. Release over a totem: it is placed. Release anywhere else: the bar stays open for clicking, the next key press hides it again.
+- A set key with "Pick in ring" opens its set's row right away; release over a totem to place it.
 - The logo on the left collapses and expands the bar. Switching sets expands it again automatically.
 - Field key 1–8 places totem 1–8 of the open row.
 
@@ -150,13 +151,13 @@ All keys can be set in the **Key bindings** tab (click a field, press a key, ESC
 
 | Action                     | Effect                                                                      |
 | -------------------------- | --------------------------------------------------------------------------- |
-| **Open ring / bar**        | Opens the ring (hold) or shows the bar.                                     |
+| **Open ring / bar**        | Opens the ring or the bar (hold, point, release).                           |
 | **Active set**             | Uses the active set – according to its behavior.                            |
 | **Next / previous set**    | Makes the next or previous set active, also in combat.                      |
 | **Field 1–8** (expandable) | Picks a field of the open ring or row, otherwise a totem of the active set. |
 | **Set 1–6** (advanced)     | One key per set.                                                            |
 
-Totemruf never assigns a key by itself and never overrides your Blizzard bindings. Its keys are saved **for the character only** (character-specific key bindings), so they never occupy keys on your other characters.
+Totemruf never assigns a key by itself – you choose every key. If you pick a key that is already bound, Totemruf takes it over, just like Blizzard's key bindings do, and tells you which action lost it. Its keys are saved **for the character only** (character-specific key bindings), so your other characters keep their keys.
 
 ---
 

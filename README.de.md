@@ -6,7 +6,7 @@
 
 <p align="center">
   Totems stellen mit einer Geste – Kreismenü und Totemleiste für Schamanen auf <b>WoW Forever</b>.<br>
-  Version 1.0.0-beta.2 (Beta) · getestet mit WoW Forever 1.60.1 (Build 71346, Interface 16001)
+  Version 1.0.0-beta.3 (Beta) · getestet mit WoW Forever 1.60.1 (Build 71346, Interface 16001)
 </p>
 
 > **Hobbyprojekt.** Totemruf entsteht in meiner Freizeit. Es ist sorgfältig getestet, kann aber Fehler enthalten. Wenn dir etwas auffällt, sag mir bitte Bescheid – siehe [Fehler melden](#fehler-melden-und-feedback).
@@ -114,7 +114,8 @@ Der Rechtsklick wirkt nur, solange die Maus über dem sichtbaren Kreis ist. Übe
 ### Leiste
 
 - Ein Klick auf ein Element oder Set öffnet darüber (senkrecht: daneben) die Totemreihe. Ein Klick auf ein Totem stellt es.
-- Die Taste „Kreis / Leiste öffnen“ blendet die Leiste ein und aus.
+- **Geste wie im Kreis:** Halte die Taste „Kreis / Leiste öffnen“ – die Leiste erscheint. Zeige auf ein Element oder Set: Seine Reihe öffnet sich ohne Klick. Lass über einem Totem los: Es wird gestellt. Lässt du woanders los, bleibt die Leiste zum Klicken offen; der nächste Tastendruck blendet sie wieder aus.
+- Eine Set-Taste mit „Auswahlkreis“ öffnet direkt die Reihe ihres Sets; über einem Totem loslassen stellt es.
 - Das Logo links klappt die Leiste ein und aus. Wechselst du das Set, klappt sie automatisch wieder auf.
 - Feldtaste 1–8 stellt das Totem 1–8 der offenen Reihe.
 
@@ -150,13 +151,13 @@ Alle Tasten lassen sich im Reiter **Tastenbelegung** (Feld anklicken, Taste drü
 
 | Aktion                        | Wirkung                                                                                      |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| **Kreis / Leiste öffnen**     | Öffnet den Kreis (halten) bzw. blendet die Leiste ein.                                       |
+| **Kreis / Leiste öffnen**     | Öffnet den Kreis bzw. die Leiste (halten, zeigen, loslassen).                                |
 | **Aktives Set**               | Führt das aktive Set aus – je nach dessen Verhalten.                                         |
 | **Nächstes / Vorheriges Set** | Macht das nächste bzw. vorherige Set aktiv, auch im Kampf.                                   |
 | **Feld 1–8** (aufklappbar)    | Wählt ein Feld des offenen Kreises oder der offenen Reihe, sonst ein Totem des aktiven Sets. |
 | **Set 1–6** (Erweitert)       | Eine eigene Taste pro Set.                                                                   |
 
-Totemruf belegt nie selbst eine Taste und überschreibt keine deiner Blizzard-Belegungen. Seine Tasten speichert es **nur für den jeweiligen Charakter** (charakterspezifische Tastenbelegung), sie blockieren also keine Tasten auf deinen anderen Charakteren.
+Totemruf belegt nie von sich aus eine Taste – welche Tasten es nutzt, legst du selbst fest. Wählst du eine schon belegte Taste, übernimmt Totemruf sie wie Blizzards Tastenbelegung und zeigt an, welche Aktion sie verloren hat. Seine Tasten speichert es **nur für den jeweiligen Charakter** (charakterspezifische Tastenbelegung), deine anderen Charaktere behalten ihre Tasten.
 
 ---
 

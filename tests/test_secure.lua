@@ -701,10 +701,98 @@ function tests.bar_mode_binding_toggles_bar_only()
     T.eq(Click(ring, button, true), false); T.ok(bar.shown)
     T.eq(Click(ring, button, false), false); T.ok(bar.shown, "release keeps it open")
     Click(ring, button, true); T.eq(bar.shown, false)
-    ring:SetAttribute("persistent", true)
+    bar:SetAttribute("persistent", true)
     Click(ring, button, true); Click(ring, button, true)
     T.ok(bar.shown, "always show: never hidden by the binding")
     T.eq(ring.shown, false, "ring stays hidden in bar mode")
+end
+
+-- Bar with two rows; row 1 holds a ready totem and a locked one.
+local function BarSetup()
+    local ring, button = Setup(TOTEMS)
+    ring:SetAttribute("mode", "bar")
+    local bar = Handle()
+    button.refs.bar = bar
+    local rows = {}
+    for i = 1, 2 do
+        rows[i] = Handle()
+        bar.refs["row" .. i] = rows[i]
+    end
+    local ready = Handle({ spell = "Earth A" }); ready:Show()
+    local locked = Handle(); locked:Show()
+    rows[1].refs.cast1, rows[1].refs.cast2 = ready, locked
+    rows[1]:SetAttribute("cast-n", 2)
+    return ring, button, bar, rows, ready, locked
+end
+
+local tileEnter = assert((loadstring or load)("local self = ...\n" .. S.BAR_TILE_ENTER))
+
+-- A tile as Bar.lua sets it up (refs bar, row1.., own; attributes group, prefix).
+local function Tile(bar, rows, i)
+    local tile = Handle({ group = "earth", prefix = "totem-earth-" })
+    tile.refs.bar, tile.refs.own = bar, rows[i]
+    for j, row in ipairs(rows) do tile.refs["row" .. j] = row end
+    return tile
+end
+
+function tests.bar_gesture_hover_tile_then_release_over_totem_casts()
+    local ring, button, bar, rows, ready = BarSetup()
+    local tile = Tile(bar, rows, 1)
+    tileEnter(tile)
+    T.eq(rows[1].shown, false, "hovering a tile without the key does nothing")
+    Click(ring, button, true)
+    T.ok(bar.shown); T.ok(bar:GetAttribute("gesture"))
+    tileEnter(tile)
+    T.ok(rows[1].shown, "hovering a tile while holding opens its row")
+    T.eq(bar:GetAttribute("open"), "earth")
+    ready.mouse = { 0, 0 }
+    local allowed, castType, castSpell = Click(ring, button, false)
+    T.eq(allowed, true); T.eq(castType, "spell"); T.eq(castSpell, "Earth A")
+    T.eq(button:GetAttribute("type"), nil, "post clears the action")
+    T.eq(rows[1].shown, false, "the row closes after placing (close mode)")
+    T.eq(bar.shown, false, "and the bar hides without always show")
+    T.eq(bar:GetAttribute("gesture"), nil)
+end
+
+function tests.bar_gesture_keep_row_and_always_show_stay_open()
+    local ring, button, bar, rows, ready = BarSetup()
+    bar:SetAttribute("keep-row", true); bar:SetAttribute("persistent", true)
+    Click(ring, button, true)
+    tileEnter(Tile(bar, rows, 1))
+    ready.mouse = { 0, 0 }
+    T.eq(Click(ring, button, false), true)
+    T.ok(rows[1].shown); T.ok(bar.shown)
+end
+
+function tests.bar_gesture_release_elsewhere_or_on_locked_never_casts()
+    local ring, button, bar, rows, ready, locked = BarSetup()
+    Click(ring, button, true)
+    tileEnter(Tile(bar, rows, 1))
+    T.eq(Click(ring, button, false), false, "released over no totem")
+    T.ok(bar.shown); T.ok(rows[1].shown, "a tap leaves the bar open for clicking")
+    T.eq(bar:GetAttribute("gesture"), nil, "hovering no longer opens rows")
+    Click(ring, button, true)
+    T.eq(bar.shown, false, "the next press closes it")
+    Click(ring, button, false)
+    -- a locked totem (no spell) is never cast
+    Click(ring, button, true)
+    tileEnter(Tile(bar, rows, 1))
+    locked.mouse = { 0, 0 }
+    T.eq(Click(ring, button, false), false)
+    -- a stray release without a press never casts either
+    ready.mouse = { 0, 0 }
+    T.eq(Click(ring, button, false), false)
+end
+
+function tests.bar_gesture_set_key_opens_row_and_casts_on_release()
+    local ring, _, bar, rows, ready = BarSetup()
+    local setKey = Handle({ ["open-set"] = 1 })
+    setKey.refs.ring, setKey.refs.bar = ring, bar
+    Click(ring, setKey, true)
+    T.ok(rows[1].shown); T.eq(bar:GetAttribute("open"), "set1")
+    ready.mouse = { 0, 0 }
+    local allowed, _, castSpell = Click(ring, setKey, false)
+    T.eq(allowed, true); T.eq(castSpell, "Earth A")
 end
 
 return tests
