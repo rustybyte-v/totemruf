@@ -29,6 +29,9 @@ Settings.ACCOUNT_DEFAULTS = {
     barScale = 1.0, -- extra size of the bar on top of "scale" (per computer, like the position)
     barGap = 6, -- space between the icons of the bar (pixels)
     barOrientation = "horizontal", -- "horizontal" | "vertical"
+    barLayout = "rows", -- "rows" (tiles, rows open beside) | "pages" (one row, paged)
+    style = "bronze", -- look of ring and bar: "bronze" | "dark" (flat, Themes.Styled)
+    plainDark = false, -- dark style without visible borders
     barRowSide = "right", -- vertical bar: totem rows open to the "right" | "left"
     debug = false,
     welcomed = false, -- the welcome message was shown once
@@ -172,6 +175,9 @@ function Settings.PrepareAccount(db, themes)
     if not fontOk then db.optionsFont = "friz" end
     db.barGap = Settings.ClampGap(db.barGap)
     if db.barOrientation ~= "vertical" then db.barOrientation = "horizontal" end
+    if db.barLayout ~= "pages" then db.barLayout = "rows" end
+    if db.style ~= "dark" then db.style = "bronze" end
+    db.plainDark = db.plainDark == true
     if db.barRowSide ~= "left" then db.barRowSide = "right" end
     if db.afterCast ~= "stay" then db.afterCast = "return" end
     db.sequenceReset = ns.Sets.ClampReset(db.sequenceReset)

@@ -126,6 +126,52 @@ def ring():
     save(finish(img, 512), "Ring")
 
 
+DARK = (14, 14, 14)
+DARK_LINE = (62, 62, 62)
+
+
+def ring_dark(plain=False):
+    """Flat dark style: near-black disc with thin grey rims; plain=True
+    draws the rims dark as well (option "no border")."""
+    size = 512 * SS
+    c = size / 2
+    s = SS
+    line = (0, 0, 0) if plain else DARK_LINE
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    circle(d, c, 252 * s, fill=DARK + (232,))
+    circle(d, c, 252 * s, outline=(0, 0, 0, 255), width=3 * s)
+    circle(d, c, 248 * s, outline=line + (255,), width=1 * s)
+    circle(d, c, 82 * s, outline=(0, 0, 0, 255), width=3 * s)
+    circle(d, c, 79 * s, outline=line + (255,), width=1 * s)
+    save(finish(img, 512), "Ring-DarkPlain" if plain else "Ring-Dark")
+
+
+def icon_ring_dark(plain=False):
+    """Flat dark style: thin light grey ring around round icons (like the
+    rim of the ring); plain=True: a dark ring that only hides the icon edge."""
+    size = 128 * SS
+    c = size / 2
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    band = (10, 10, 10) if plain else (120, 120, 120)
+    img.paste(Image.new("RGBA", (size, size), band + (255,)), (0, 0), annulus_mask(size, c, 55 * SS, 60 * SS))
+    d = ImageDraw.Draw(img)
+    circle(d, c, 61 * SS, outline=(0, 0, 0, 255), width=2 * SS)
+    circle(d, c, 54 * SS, outline=(0, 0, 0, 200), width=1 * SS)
+    save(finish(img, 128), "IconRing-DarkPlain" if plain else "IconRing-Dark")
+
+
+def plate_dark():
+    """Flat dark style: name plate without bronze and diamonds."""
+    w, h = 256 * SS, 64 * SS
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    inset = 14 * SS
+    d.rectangle((inset, 10 * SS, w - inset, h - 10 * SS), fill=DARK + (235,), outline=(0, 0, 0, 255), width=2 * SS)
+    d.rectangle((inset + 2 * SS, 12 * SS, w - inset - 2 * SS, h - 12 * SS), outline=DARK_LINE + (255,), width=1 * SS)
+    save(img.resize((256, 64), Image.LANCZOS), "Plate-Dark")
+
+
 def wedge(n):
     size = 256 * SS
     c = size / 2
@@ -569,12 +615,6 @@ def timer_parts():
     ring_img.paste(Image.new("RGBA", (size, size), (255, 255, 255, 255)), (0, 0), m)
     save(finish(ring_img, 128), "ActiveRing")
 
-    w, h = 128 * SS, 32 * SS
-    pill = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(pill).rounded_rectangle((2 * SS, 2 * SS, w - 2 * SS, h - 2 * SS), radius=13 * SS,
-                                           fill=(20, 17, 14, 230), outline=BRONZE_LIGHT + (255,), width=2 * SS)
-    save(pill.resize((128, 32), Image.LANCZOS), "Pill")
-
 
 def bar_preview():
     """Theme card preview of the bar: element row with the earth totems above."""
@@ -715,6 +755,11 @@ if __name__ == "__main__":
     circle_mask()
     circle_mask_inset()
     ring()
+    ring_dark()
+    ring_dark(plain=True)
+    icon_ring_dark()
+    icon_ring_dark(plain=True)
+    plate_dark()
     for n in range(1, 13):
         wedge(n)
     symbol_mountain()

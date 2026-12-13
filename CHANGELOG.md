@@ -3,6 +3,29 @@
 All notable changes to Totemruf. Versions follow
 [Semantic Versioning](https://semver.org/); dates are YYYY-MM-DD.
 
+## [1.0.0-beta.4] - 2026-12-13
+
+### Added
+- **One row to page through** (Bar -> Layout): the bar shows one element
+  or set at a time with all its totems, at a fixed width. Blizzard-style
+  arrows with the page number, or a click / right click on the page tile,
+  switch the page; with sets the page is the active set. Works in combat.
+- **Dark style** (General -> Display -> Style): ring and bar in a flat
+  black-and-grey look with thin frames, plain key labels and a gray logo,
+  to match flat action bar addons; option "No border" hides the grey edges
+  as well.
+
+### Changed
+- The keys "Next / previous set" are now "Next / previous set / element":
+  with the display "classic" they open the next or previous element (ring:
+  its totem ring, bar: its row or page), also in combat. Existing key
+  bindings stay.
+- Remaining time in the totem ring: the number now sits on the darkened
+  totem icon instead of a plate below it, so it no longer overlaps the
+  center, neighboring totems or key plates.
+- `/totemruf info` lists everything a bug report needs: Totemruf version,
+  client, design, profile, sets and their behaviors, visibility and keys.
+
 ## [1.0.0-beta.3] - 2026-12-13
 
 ### Added
@@ -70,6 +93,7 @@ Tested with WoW Forever 1.60.1 (build 71346, interface 16001).
   applied after combat.
 - One key press places at most one totem (game rule).
 
+[1.0.0-beta.4]: https://github.com/rustybyte-v/totemruf/releases/tag/v1.0.0-beta.4
 [1.0.0-beta.3]: https://github.com/rustybyte-v/totemruf/releases/tag/v1.0.0-beta.3
 [1.0.0-beta.2]: https://github.com/rustybyte-v/totemruf/releases/tag/v1.0.0-beta.2
 [1.0.0-beta.1]: https://github.com/rustybyte-v/totemruf/releases/tag/v1.0.0-beta.1

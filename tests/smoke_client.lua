@@ -701,6 +701,35 @@ panel.rowSideButtons[1].scripts.OnClick(panel.rowSideButtons[1])
 panel.orientationButtons[1].scripts.OnClick(panel.orientationButtons[1])
 assert(ns.db.barOrientation == "horizontal")
 assert(barFrame.attrs["full-width"] > barFrame.attrs["full-height"])
+-- one-row bar ("pages"): one page with a fixed width, paging by the arrows
+local rowsWidth = barFrame.attrs["full-width"]
+panel.layoutButtons[2].scripts.OnClick(panel.layoutButtons[2])
+assert(ns.db.barLayout == "pages", "one-row layout chosen")
+assert(barFrame.attrs.pager == true and barFrame.attrs["page-n"] == 4, "four element pages")
+assert(barFrame.attrs.page == 1 and barFrame.attrs.open, "first page shown")
+assert(barFrame.attrs["full-width"] ~= rowsWidth, "own layout")
+local pagedWidth = barFrame.attrs["full-width"]
+SlashCmdList.TOTEMRUF("") -- options closed and opened again keep the layout
+SlashCmdList.TOTEMRUF("")
+panel.orientationButtons[2].scripts.OnClick(panel.orientationButtons[2])
+assert(barFrame.attrs["full-height"] > barFrame.attrs["full-width"], "vertical one-row bar")
+assert(panel.rowSideButtons[1]:GetAlpha() < 1, "no row side for the one-row bar")
+panel.orientationButtons[1].scripts.OnClick(panel.orientationButtons[1])
+assert(barFrame.attrs["full-width"] == pagedWidth, "fixed width")
+panel.layoutButtons[1].scripts.OnClick(panel.layoutButtons[1])
+assert(ns.db.barLayout == "rows" and barFrame.attrs.pager == nil, "back to tiles with rows")
+-- style "dark" for ring and bar, and back to bronze
+panel.styleButtons[2].scripts.OnClick(panel.styleButtons[2])
+assert(ns.db.style == "dark", "dark style chosen")
+panel.plainDark.checked = true
+panel.plainDark.scripts.OnClick(panel.plainDark)
+assert(ns.db.plainDark == true, "no border chosen")
+panel.plainDark.checked = false
+panel.plainDark.scripts.OnClick(panel.plainDark)
+assert(ns.db.plainDark == false)
+panel.styleButtons[1].scripts.OnClick(panel.styleButtons[1])
+assert(ns.db.style == "bronze")
+assert(barFrame.attrs["full-width"] == rowsWidth)
 -- switching to "keep open" shows the row of the active set at once
 local keepSet = ns.Sets.New("Keep")
 ns.Sets.AddTotem(keepSet, "searing", nil, ns.Catalog)

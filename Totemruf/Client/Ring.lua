@@ -103,9 +103,9 @@ local pips = {}
 local satellites = {}  -- { x, y, spell, name, icon } of the visible utility spells
 local satWidgets = {}
 
---- The active theme definition.
+--- The active theme definition in the chosen style (bronze / dark).
 local function Theme()
-    return ns.Themes.Get(ns.db and ns.db.theme)
+    return ns.Themes.Styled(ns.Themes.Get(ns.db and ns.db.theme), ns.db and ns.db.style, ns.db and ns.db.plainDark)
 end
 
 --- Textures and texts of one ring segment (created on first use).
@@ -132,10 +132,9 @@ local function CreateWidget(index)
     w.hotkey:SetFont(FONT, 11, "OUTLINE")
     w.hotkey:SetTextColor(1, 0.92, 0.7)
     w.hotkey:SetDrawLayer("OVERLAY", 6)
-    w.timer = display:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    w.timer:SetFont(FONT, 11, "OUTLINE")
-    w.pill = display:CreateTexture(nil, "OVERLAY", nil, 0)
-    w.pill:SetTexture(ns.Themes.MEDIA .. "Pill")
+    -- remaining time of a standing totem: large number on its (darkened) icon
+    w.timer = display:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    w.timer:SetFont(FONT, 17, "THICKOUTLINE")
     w.elementRing = display:CreateTexture(nil, "ARTWORK", nil, 1)
     w.elementRing:SetTexture(ns.Themes.MEDIA .. "ActiveRing")
     w.elementRing:SetBlendMode("ADD")
@@ -149,8 +148,11 @@ end
 --- Hides every part of a segment widget.
 local function HideWidget(w)
     w.back:Hide(); w.round:Hide(); w.square:Hide(); w.symbol:Hide(); w.frame:Hide()
-    w.lock:Hide(); w.label:Hide(); w.status:Hide(); w.timer:Hide(); w.pill:Hide(); w.activeRing:Hide()
+    w.lock:Hide(); w.label:Hide(); w.status:Hide(); w.timer:Hide(); w.activeRing:Hide()
     w.elementRing:Hide()
+    -- a reused icon must not stay dimmed by a timer from the previous view
+    w.round:SetVertexColor(1, 1, 1)
+    w.square:SetVertexColor(1, 1, 1)
     w.hotkey:Hide()
     w.keycap:Hide()
     if w.star then w.star:Hide() end
@@ -377,11 +379,13 @@ function Ring.Refresh()
     local slots = SlotsFor(view, element, set)
     display.slots = slots
     display.ring:SetTexture(theme.textures.ring)
+    display.plate:SetTexture(theme.textures.plate)
     display.centerText:SetTextColor(unpack(theme.colors.text))
 
     -- Logo mask in the center: large in the element ring, small above the
     -- element name in the totem ring.
     display.mouse:SetTexture(theme.textures.logoMask)
+    display.mouse:SetDesaturated(theme.grayLogo and true or false)
     display.mouse:ClearAllPoints()
     display.centerText:ClearAllPoints()
     local firstRing = view == "element" or view == "setchoice"
@@ -484,7 +488,9 @@ function Ring.Refresh()
                 w.keycap:ClearAllPoints()
                 w.keycap:SetPoint("CENTER", display, "CENTER", kx, ky)
                 w.keycap:SetSize(math.max(18, w.hotkey:GetStringWidth() + 10), 15)
-                w.keycap:Show()
+                -- dark style: plain key text without the bronze plate
+                w.keycap:SetShown(not theme.flat)
+                w.hotkey:SetTextColor(unpack(theme.flat and { 0.92, 0.92, 0.92 } or { 1, 0.92, 0.7 }))
                 w.hotkey:Show()
             end
             if view == "element" then
@@ -611,13 +617,26 @@ local function HideArcs()
     end
 end
 
---- Hides time texts, pills and active rings of all segments.
-local function HideTotemTimers()
-    for _, w in ipairs(widgets) do w.timer:Hide(); w.pill:Hide(); w.activeRing:Hide() end
+--- Hides time texts and active rings of all segments, undims the icons.
+--- Darkens a segment's icon under its timer, or restores it.
+---@param w table segment widget
+---@param dim boolean
+local function DimIcon(w, dim)
+    local v = dim and 0.45 or 1
+    w.round:SetVertexColor(v, v, v)
+    w.square:SetVertexColor(v, v, v)
 end
 
---- Remaining time of the standing totems: arcs in the element ring, time
---- pills and the active ring in the totem ring (option "show totem duration").
+local function HideTotemTimers()
+    for _, w in ipairs(widgets) do
+        w.timer:Hide(); w.activeRing:Hide()
+        DimIcon(w, false)
+    end
+end
+
+--- Remaining time of the standing totems: arcs in the element ring, the
+--- number on the dimmed icon and the active ring in the totem ring (option
+--- "show totem duration").
 function Ring.UpdateTimers()
     if not display or not display:IsShown() then return end
     local view = display.view
@@ -676,16 +695,17 @@ function Ring.UpdateTimers()
                 Place(w.activeRing, x, y, ICON_FRAME + 14)
                 w.activeRing:SetVertexColor(g[1], g[2], g[3], 1)
                 w.activeRing:Show()
-                Place(w.pill, x, y - 31)
-                w.pill:SetSize(50, 14)
-                w.pill:Show()
+                -- the number sits on the icon, so it never runs into a
+                -- neighbor or a key plate
+                DimIcon(w, true)
                 w.timer:ClearAllPoints()
-                w.timer:SetPoint("CENTER", w.pill, "CENTER", 0, 0)
+                w.timer:SetPoint("CENTER", display, "CENTER", x, y)
                 w.timer:SetText(ns.Timers.Format(left))
                 w.timer:SetTextColor(g[1], g[2], g[3])
                 w.timer:Show()
             else
-                w.timer:Hide(); w.pill:Hide(); w.activeRing:Hide()
+                w.timer:Hide(); w.activeRing:Hide()
+                DimIcon(w, false)
             end
         end
     else
@@ -948,6 +968,8 @@ function Ring.Create()
         for i, b in ipairs(setButtons) do SecureHandlerSetFrameRef(c, "set" .. i, b) end
         Ring.cycleButtons[name] = c
     end
+    -- paging in the one-row bar switches sets the same way
+    ns.Bar.LinkPaging(header, activeButton, setButtons)
 
     -- The display follows the secure state by polling. No insecure code may run
     -- inside the secure click (a hook there could taint the spell cast).

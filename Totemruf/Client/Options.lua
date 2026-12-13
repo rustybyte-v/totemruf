@@ -430,6 +430,10 @@ end
 function Options.RefreshMode()
     if not panel then return end
     panel.modeButtons.Select(ns.charDB.displayMode)
+    panel.styleButtons.Select(ns.db.style)
+    panel.plainDark:SetChecked(ns.db.plainDark and true or false)
+    panel.plainDark:SetEnabled(ns.db.style == "dark")
+    panel.plainDark:SetAlpha(ns.db.style == "dark" and 1 or 0.4)
 end
 
 --- Tab "General".
@@ -482,6 +486,22 @@ local function CreateGeneralPage(page)
         ns.ApplyTheme()
         Options.RefreshMode()
     end)
+    -- Style of ring and bar: only looks, so it also switches in combat
+    panel.styleButtons, y = RadioGroup(page, y, L.OPTIONS_STYLE, {
+        { "bronze", L.STYLE_BRONZE, L.STYLE_BRONZE_DESC },
+        { "dark", L.STYLE_DARK, L.STYLE_DARK_DESC },
+    }, function(value)
+        ns.db.style = value
+        ns.Ring.Refresh()
+        ns.Bar.ApplyStyle()
+        Options.RefreshMode()
+    end)
+    panel.plainDark = RowOption(page, y + BLOCK_GAP, L.OPTIONS_PLAIN_DARK, L.OPTIONS_PLAIN_DARK_DESC, function(on)
+        ns.db.plainDark = on
+        ns.Ring.Refresh()
+        ns.Bar.ApplyStyle()
+    end)
+    y = y - ROW
 
     -- Show: what appears on ring and bar
     Section(page, COL1, y, L.SECTION_SHOW, FULLW, L.INFO_SHOW)
@@ -739,9 +759,11 @@ end
 --- Selects orientation and row side (row side only for a vertical bar).
 function Options.RefreshBarLayout()
     if not panel then return end
+    panel.layoutButtons.Select(ns.db.barLayout)
     panel.orientationButtons.Select(ns.db.barOrientation)
     panel.rowSideButtons.Select(ns.db.barRowSide)
-    panel.rowSideButtons.SetEnabled(ns.db.barOrientation == "vertical")
+    -- the one-row bar has no rows beside it
+    panel.rowSideButtons.SetEnabled(ns.db.barOrientation == "vertical" and ns.db.barLayout ~= "pages")
 end
 
 --- Selects the bar's "after placing" (totem row) choice.
@@ -804,7 +826,20 @@ local function CreateBarPage(page)
         ns.Ring.ApplyPosition(ns.db)
         Options.RefreshBarLayout()
     end
-    panel.orientationButtons, y = RadioGroup(page, y - 62, L.OPTIONS_BAR_ORIENTATION, {
+    panel.layoutButtons, y = RadioGroup(page, y - 62, L.OPTIONS_BAR_LAYOUT, {
+        { "rows", L.OPTIONS_BAR_LAYOUT_ROWS, L.BAR_LAYOUT_ROWS_DESC },
+        { "pages", L.OPTIONS_BAR_LAYOUT_PAGES, L.BAR_LAYOUT_PAGES_DESC },
+    }, function(value)
+        if InCombatLockdown() then
+            Options.RefreshBarLayout()
+            Notice(L.OPTIONS_COMBAT)
+            return
+        end
+        ns.db.barLayout = value
+        ns.ApplyTheme()
+        Relayout()
+    end)
+    panel.orientationButtons, y = RadioGroup(page, y, L.OPTIONS_BAR_ORIENTATION, {
         { "horizontal", L.OPTIONS_BAR_HORIZONTAL, L.BAR_HORIZONTAL_DESC },
         { "vertical", L.OPTIONS_BAR_VERTICAL, L.BAR_VERTICAL_DESC },
     }, function(value)

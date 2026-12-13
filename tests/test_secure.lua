@@ -603,6 +603,143 @@ function tests.next_set_key_opens_the_new_row_in_the_bar()
     T.ok(not rows[3].shown)
 end
 
+-- Display "classic": the cycle keys switch the element.
+local function ClassicRing()
+    local ring = Handle({ ["start-view"] = "element", ["element-n"] = 4,
+        ["element-key-1"] = "earth", ["element-key-2"] = "fire", ["element-key-3"] = "water", ["element-key-4"] = "air" })
+    local key = Handle({ delta = 1 })
+    key.refs.ring = ring
+    return ring, key
+end
+
+function tests.classic_cycle_opens_the_next_element_in_the_ring()
+    local ring, key = ClassicRing()
+    cycle(key, "LeftButton", false)
+    T.ok(ring.shown); T.eq(ring:GetAttribute("view"), "totem"); T.eq(ring:GetAttribute("element"), "earth")
+    cycle(key, "LeftButton", false)
+    T.eq(ring:GetAttribute("element"), "fire")
+    key:SetAttribute("delta", -1)
+    cycle(key, "LeftButton", false); cycle(key, "LeftButton", false)
+    T.eq(ring:GetAttribute("element"), "air", "wraps around backwards")
+    T.eq(ring:GetAttribute("active-set"), nil, "no set is touched")
+end
+
+function tests.classic_cycle_switches_the_bar_row()
+    local ring, key = ClassicRing()
+    ring:SetAttribute("mode", "bar")
+    local bar = Handle({ ["page-n"] = 4 })
+    local rows = {}
+    for i = 1, 4 do
+        rows[i] = Handle(); bar.refs["row" .. i] = rows[i]
+        bar.refs["tile" .. i] = Handle({ group = "e" .. i, prefix = "totem-e" .. i .. "-" })
+    end
+    key.refs.bar = bar
+    cycle(key, "LeftButton", false)
+    T.ok(bar.shown, "the bar is shown"); T.ok(rows[1].shown); T.eq(bar:GetAttribute("open"), "e1")
+    cycle(key, "LeftButton", false)
+    T.ok(rows[2].shown and not rows[1].shown); T.eq(bar:GetAttribute("open-prefix"), "totem-e2-")
+    -- one-row bar: the page moves
+    bar:SetAttribute("pager", true); bar:SetAttribute("page", 4)
+    cycle(key, "LeftButton", false)
+    T.eq(bar:GetAttribute("page"), 1, "wraps to the first page")
+end
+
+local page = assert((loadstring or load)("local self, button, down = ...\n" .. S.BAR_PAGE))
+local fieldPre = assert((loadstring or load)("local self, button, down = ...\n" .. S.FIELD_PRE))
+
+-- One-row bar with n pages: refs row1.., tile1.. on the bar; tiles carry
+-- "group" / "prefix" like Bar.lua sets them.
+local function PagedBar(n, sets)
+    local bar = Handle({ pager = true, ["page-n"] = n, ["page-sets"] = sets or nil, page = 1 })
+    local rows, tiles = {}, {}
+    for i = 1, n do
+        rows[i] = Handle(); bar.refs["row" .. i] = rows[i]
+        local key = sets and ("set" .. i) or ("element" .. i)
+        tiles[i] = Handle({ group = key, prefix = key .. "-" }); bar.refs["tile" .. i] = tiles[i]
+    end
+    rows[1]:Show(); tiles[1]:Show()
+    bar:SetAttribute("open", tiles[1]:GetAttribute("group"))
+    bar:SetAttribute("open-prefix", tiles[1]:GetAttribute("prefix"))
+    bar:Show()
+    return bar, rows, tiles
+end
+
+function tests.bar_page_elements_wrap_both_ways()
+    local bar, rows, tiles = PagedBar(4)
+    local arrow = Handle({ delta = 1 }); arrow.refs.bar = bar
+    page(arrow, "LeftButton", false)
+    T.eq(bar:GetAttribute("page"), 2)
+    T.ok(rows[2].shown and tiles[2].shown); T.eq(rows[1].shown, false); T.eq(tiles[1].shown, false)
+    T.eq(bar:GetAttribute("open"), "element2"); T.eq(bar:GetAttribute("open-prefix"), "element2-")
+    -- the page tile: right click goes back, and wraps around
+    local tile = Handle({ delta = 1 }); tile.refs.bar = bar
+    page(tile, "RightButton", false); page(tile, "RightButton", false)
+    T.eq(bar:GetAttribute("page"), 4, "1 - 1 wraps to the last page")
+    T.ok(rows[4].shown)
+    local down = Handle({ delta = -1 }); down.refs.bar = bar
+    page(down, "LeftButton", false)
+    T.eq(bar:GetAttribute("page"), 3)
+end
+
+function tests.bar_page_sets_switch_the_active_set()
+    local ring, key, activeKey = CycleSetup(3, 1)
+    ring:SetAttribute("mode", "bar"); ring:SetAttribute("start-view", "setchoice")
+    local bar, rows, tiles = PagedBar(3, true)
+    key.refs.bar = bar
+    key:SetAttribute("delta", 1)
+    page(key, "LeftButton", false)
+    T.eq(ring:GetAttribute("active-set"), 2, "the page is the active set")
+    T.eq(activeKey:GetAttribute("sequence"), true, "active key took set 2's setup")
+    T.eq(bar:GetAttribute("page"), 2); T.ok(rows[2].shown and tiles[2].shown)
+    T.eq(bar:GetAttribute("open"), "set2")
+    -- the keys "next/previous set" page the bar too, even while it is hidden
+    bar:Hide()
+    key:SetAttribute("delta", -1)
+    cycle(key, "LeftButton", false)
+    T.eq(bar:GetAttribute("page"), 1); T.ok(rows[1].shown and tiles[1].shown)
+end
+
+function tests.bar_page_does_nothing_in_the_tile_layout()
+    local bar = Handle({ ["page-n"] = 4, page = 1 })
+    local arrow = Handle({ delta = 1 }); arrow.refs.bar = bar
+    page(arrow, "LeftButton", false)
+    T.eq(bar:GetAttribute("page"), 1)
+end
+
+function tests.paged_bar_keeps_its_page_after_placing()
+    local ring, button = Setup(TOTEMS)
+    ring:SetAttribute("mode", "bar")
+    local bar, rows = PagedBar(2)
+    button.refs.bar = bar
+    local ready = Handle({ spell = "Earth A" }); ready:Show()
+    rows[1].refs.cast1 = ready; rows[1]:SetAttribute("cast-n", 1)
+    bar:Hide()
+    Click(ring, button, true)
+    ready.mouse = { 0, 0 }
+    T.eq(Click(ring, button, false), true, "gesture release places the totem")
+    T.ok(rows[1].shown, "the page stays"); T.eq(bar:GetAttribute("open"), "element1")
+    T.eq(bar.shown, false, "close mode without always show: the bar hides")
+    -- field key in the paged bar: same
+    bar:Show(); bar:SetAttribute("open-prefix", "totem-earth-")
+    ring:SetAttribute("totem-earth-n", 1)
+    ring:SetAttribute("totem-earth-status-1", "ready"); ring:SetAttribute("totem-earth-spell-1", "Earth A")
+    local f = Handle(); f.refs.ring, f.refs.bar = ring, bar; f:SetAttribute("field", 1)
+    T.eq(select(1, fieldPre(f, "LeftButton", false)), nil, "field key casts")
+    T.ok(rows[1].shown); T.eq(bar:GetAttribute("open-prefix"), "totem-earth-")
+end
+
+function tests.set_key_opens_its_page_in_the_paged_bar()
+    local ring = Setup(TOTEMS)
+    ring:SetAttribute("mode", "bar")
+    local bar, rows, tiles = PagedBar(3, true)
+    bar:Hide()
+    local setKey = Handle({ ["open-set"] = 3 })
+    setKey.refs.ring, setKey.refs.bar = ring, bar
+    Click(ring, setKey, true)
+    T.ok(bar.shown); T.ok(rows[3].shown and tiles[3].shown); T.eq(tiles[1].shown, false)
+    T.eq(bar:GetAttribute("page"), 3)
+end
+
 local field = assert((loadstring or load)("local self, button, down = ...\n" .. S.FIELD_PRE))
 
 local function FieldKey(ring, k, bar)

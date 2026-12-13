@@ -1,6 +1,9 @@
 -- Client/Bar.lua
 -- The bar design: a row (or column) of element/set tiles plus utility
 -- spells; clicking a tile opens the totem row of that group beside it.
+-- Layout "pages" (one-row bar): only one group is shown at a time - its tile
+-- and its totem row inside the bar - and a Blizzard-style page strip
+-- (up/down arrows, page number) or the tile itself switches the page.
 --
 -- Everything that casts or opens is a secure button, so the bar also works in
 -- combat. Blizzard look: spell icons, action button frames, cooldown swipes
@@ -13,12 +16,13 @@ ns.Bar = Bar
 
 local L = ns.L
 local TILE, SMALL, PAD, LABEL, HANDLE = 40, 30, 10, 14, 52 -- spacing: ns.db.barGap
+local STRIP, ARROW = 30, 18 -- page strip of the one-row bar: width, arrow size
 local QUICKSLOT = "Interface\\Buttons\\UI-Quickslot2"
 local FONT = "Fonts\\FRIZQT__.TTF"
 local MAX_RANKS = ns.SecureSnippets.MAX_PIPS
 local MAX_GROUPS = 6 -- 4 elements or up to 6 sets
 
-local bar, watcher, content, handle
+local bar, watcher, content, handle, strip
 local tiles, rows, utilityButtons = {}, {}, {}
 local spellButtons = {} -- every casting button, for cooldown/usable updates
 local active, persistent, editing = false, false, false
@@ -52,7 +56,11 @@ end
 local HANDLE_ONCLICK = [=[
 local bar = self:GetFrameRef("bar")
 local content = self:GetFrameRef("content")
-if content:IsShown() then
+if content:IsShown() and bar:GetAttribute("pager") then
+    content:Hide()
+    bar:SetWidth(bar:GetAttribute("collapsed-width"))
+    bar:SetHeight(bar:GetAttribute("collapsed-height"))
+elseif content:IsShown() then
     content:Hide()
     for i = 1, 6 do
         local row = bar:GetFrameRef("row" .. i)
@@ -81,12 +89,14 @@ local bar = self:GetFrameRef("bar")
 -- a click ends a held bar gesture: the key release places nothing more
 bar:SetAttribute("gesture", nil)
 if bar:GetAttribute("keep-row") then return end
-for i = 1, 6 do
-    local row = bar:GetFrameRef("row" .. i)
-    if row then row:Hide() end
+if not bar:GetAttribute("pager") then
+    for i = 1, 6 do
+        local row = bar:GetFrameRef("row" .. i)
+        if row then row:Hide() end
+    end
+    bar:SetAttribute("open", nil)
+    bar:SetAttribute("open-prefix", nil)
 end
-bar:SetAttribute("open", nil)
-bar:SetAttribute("open-prefix", nil)
 if not bar:GetAttribute("persistent") then bar:Hide() end
 ]=]
 
@@ -95,17 +105,45 @@ if not bar:GetAttribute("persistent") then bar:Hide() end
 -- Secure container with Blizzard tooltip border (BackdropTemplate if present).
 local CONTAINER = BackdropTemplateMixin and "SecureHandlerBaseTemplate,BackdropTemplate" or "SecureHandlerBaseTemplate"
 
---- Dark background with a gold border.
+local flat, plain = false, false -- style "dark", without borders (Bar.ApplyStyle)
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+
+--- Background and border: dark with a gold tooltip border (bronze style)
+--- or near-black with a thin grey edge (dark style).
 local function Backdrop(frame)
     if not frame.SetBackdrop then return end
-    frame:SetBackdrop({
-        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true, tileSize = 16, edgeSize = 16,
-        insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    frame:SetBackdropColor(0.06, 0.05, 0.04, 0.92)
-    frame:SetBackdropBorderColor(0.80, 0.65, 0.35, 1)
+    if flat then
+        frame:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1,
+            insets = { left = 1, right = 1, top = 1, bottom = 1 } })
+        frame:SetBackdropColor(0.05, 0.05, 0.05, 0.9)
+        -- option "no border": the edge takes the color of the plate
+        if plain then
+            frame:SetBackdropBorderColor(0.05, 0.05, 0.05, 0.9)
+        else
+            frame:SetBackdropBorderColor(0.25, 0.25, 0.25, 1)
+        end
+    else
+        frame:SetBackdrop({
+            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = true, tileSize = 16, edgeSize = 16,
+            insets = { left = 4, right = 4, top = 4, bottom = 4 },
+        })
+        frame:SetBackdropColor(0.06, 0.05, 0.04, 0.92)
+        frame:SetBackdropBorderColor(0.80, 0.65, 0.35, 1)
+    end
+end
+
+--- Shows or hides the backdrop of a row (the one-row bar draws its rows
+--- without a frame of their own).
+local function RowFrame(frame, shown)
+    if not frame.SetBackdrop then return end
+    if shown then
+        Backdrop(frame)
+    else
+        frame:SetBackdropColor(0, 0, 0, 0)
+        frame:SetBackdropBorderColor(0, 0, 0, 0)
+    end
 end
 
 --- Blizzard action button look (icon, frame, cooldown, hotkey text).
@@ -114,6 +152,12 @@ local function Style(button, size)
     button.icon = button:CreateTexture(nil, "BACKGROUND")
     button.icon:SetAllPoints()
     button.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    -- dark style: a 1 px black frame instead of the action button frame
+    button.edge = button:CreateTexture(nil, "BACKGROUND", nil, -1)
+    button.edge:SetColorTexture(0, 0, 0, 1)
+    button.edge:SetPoint("TOPLEFT", -1, 1)
+    button.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+    button.edge:Hide()
     local normal = button:CreateTexture(nil, "ARTWORK")
     normal:SetTexture(QUICKSLOT)
     normal:SetSize(size * 1.7, size * 1.7)
@@ -296,6 +340,56 @@ function Bar.UpdateTimers()
     end
 end
 
+-- Style -----------------------------------------------------------------------
+
+--- One button in the bronze look (action button frame, key plate) or the
+--- dark look (1 px black frame, plain key text in the top right corner).
+local function StyleButton(b)
+    b.normal:SetShown(not flat)
+    b.edge:SetShown(flat)
+    if b.keycap then
+        b.keycap:SetAlpha(flat and 0 or 1)
+        b.hotkey:ClearAllPoints()
+        if flat then
+            b.hotkey:SetPoint("TOPRIGHT", b, "TOPRIGHT", -2, -2)
+            b.hotkey:SetTextColor(0.92, 0.92, 0.92)
+        else
+            b.hotkey:SetPoint("CENTER", b.keycap, "CENTER", 0, 0)
+            b.hotkey:SetTextColor(1, 0.92, 0.7)
+        end
+    end
+end
+
+--- Applies the style of ring and bar ("bronze" | "dark", ns.db.style) to
+--- every part of the bar. Only looks: allowed in combat as well.
+function Bar.ApplyStyle()
+    if not bar then return end
+    flat = ns.db.style == "dark"
+    plain = flat and ns.db.plainDark and true or false
+    Backdrop(bar)
+    local paged = bar:GetAttribute("pager")
+    for _, row in ipairs(rows) do RowFrame(row, not paged) end
+    for _, b in ipairs(spellButtons) do StyleButton(b) end
+    local text = flat and { 0.85, 0.85, 0.85 } or { 1, 0.82, 0 }
+    for _, tile in ipairs(tiles) do
+        StyleButton(tile)
+        tile.label:SetTextColor(unpack(text))
+        tile.selected:SetDesaturated(flat)
+    end
+    for _, row in ipairs(rows) do row.label:SetTextColor(unpack(text)) end
+    handle.mask:SetDesaturated(flat)
+    handle.waves:SetDesaturated(flat)
+    local line = flat and { 0.3, 0.3, 0.3, 1 } or { 0.80, 0.65, 0.35, 0.8 }
+    bar.separator:SetColorTexture(unpack(line))
+    bar.pageSeparator:SetColorTexture(line[1], line[2], line[3], 0.5)
+    for _, arrow in ipairs(strip.arrows) do
+        for _, t in ipairs({ arrow:GetNormalTexture(), arrow:GetPushedTexture() }) do
+            if t then t:SetDesaturated(flat) end
+        end
+    end
+    strip.number:SetTextColor(unpack(flat and { 0.9, 0.9, 0.9 } or { 1, 0.82, 0 }))
+end
+
 -- Creation ------------------------------------------------------------------
 
 --- Creates the bar, its tiles, rows and the logo handle (once).
@@ -370,13 +464,16 @@ function Bar.Create()
         SecureHandlerWrapScript(tile, "OnEnter", tile, ns.SecureSnippets.BAR_TILE_ENTER)
         -- shift-click on a set tile: make it the active set (after the secure click)
         tile:HookScript("PostClick", function(self)
+            if bar:GetAttribute("pager") then return end -- the page tile pages instead
             local index = IsShiftKeyDown() and self.key and tonumber(self.key:match("^set(%d+)$"))
             if index and ns.SetActiveSet then ns.SetActiveSet(index) end
         end)
         tile:HookScript("OnEnter", function(self)
-            if self.label:IsShown() or not self.label:GetText() or self.label:GetText() == "" then return end
+            local paging = bar:GetAttribute("pager")
+            if not paging and (self.label:IsShown() or not self.label:GetText() or self.label:GetText() == "") then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(self.label:GetText())
+            GameTooltip:AddLine(self.label:GetText() or "")
+            if paging then GameTooltip:AddLine(L.BAR_PAGE_TILE, 1, 1, 1) end
             GameTooltip:Show()
         end)
         tile:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -393,7 +490,41 @@ function Bar.Create()
         SecureHandlerSetFrameRef(tile, "bar", bar)
         for j, row in ipairs(rows) do SecureHandlerSetFrameRef(tile, "row" .. j, row) end
         SecureHandlerSetFrameRef(tile, "own", rows[i])
+        SecureHandlerSetFrameRef(bar, "tile" .. i, tile)
+        tile:SetAttribute("delta", 1) -- page tile: click forward, right click back
     end
+
+    -- Page strip of the one-row bar: arrow up (next page), page number,
+    -- arrow down (previous page), like Blizzard's action bar.
+    strip = CreateFrame("Frame", nil, content)
+    strip:SetSize(STRIP, TILE)
+    strip.number = strip:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    strip.number:SetPoint("CENTER", strip, "LEFT", ARROW + 6, 0)
+    strip.arrows = {}
+    for _, def in ipairs({ { "Up", 1, "TOPLEFT", L.BAR_PAGE_NEXT }, { "Down", -1, "BOTTOMLEFT", L.BAR_PAGE_PREV } }) do
+        local name, delta, point, tip = def[1], def[2], def[3], def[4]
+        local b = CreateFrame("Button", nil, strip, "SecureHandlerClickTemplate")
+        b:SetSize(ARROW, ARROW)
+        b:SetPoint(point, strip, point, 0, 0)
+        b:SetNormalTexture("Interface\\Buttons\\UI-ScrollBar-Scroll" .. name .. "Button-Up")
+        b:SetPushedTexture("Interface\\Buttons\\UI-ScrollBar-Scroll" .. name .. "Button-Down")
+        b:SetHighlightTexture("Interface\\Buttons\\UI-ScrollBar-Scroll" .. name .. "Button-Highlight", "ADD")
+        b:RegisterForClicks("AnyUp")
+        b:SetAttribute("delta", delta)
+        b:SetAttribute("_onclick", ns.SecureSnippets.BAR_PAGE)
+        SecureHandlerSetFrameRef(b, "bar", bar)
+        b:HookScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine(tip)
+            GameTooltip:Show()
+        end)
+        b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+        strip.arrows[#strip.arrows + 1] = b
+    end
+    strip:Hide()
+
+    bar.pageSeparator = content:CreateTexture(nil, "ARTWORK")
+    bar.pageSeparator:SetColorTexture(0.80, 0.65, 0.35, 0.5)
 
     bar.separator = content:CreateTexture(nil, "ARTWORK")
     bar.separator:SetColorTexture(0.80, 0.65, 0.35, 0.8)
@@ -414,10 +545,54 @@ function Bar.Create()
         local open = bar:GetAttribute("open")
         if open ~= lastOpen then
             lastOpen = open
-            for _, tile in ipairs(tiles) do tile.selected:SetShown(tile.key == open) end
+            local paging = bar:GetAttribute("pager")
+            for _, tile in ipairs(tiles) do tile.selected:SetShown(not paging and tile.key == open) end
+        end
+        local page = bar:GetAttribute("page")
+        if page ~= strip.page then
+            strip.page = page
+            strip.number:SetText(page and tostring(page) or "")
         end
     end)
     return bar
+end
+
+--- Gives the paging controls (arrows, page tiles) what the set switch of
+--- the keys "next/previous set" needs: with sets the page is the active set.
+---@param header table secure ring header ("ring")
+---@param activeButton table "active set" key button
+---@param setButtons table[] set key buttons
+function Bar.LinkPaging(header, activeButton, setButtons)
+    Bar.Create()
+    local controls = { unpack(strip.arrows) }
+    for _, tile in ipairs(tiles) do controls[#controls + 1] = tile end
+    for _, c in ipairs(controls) do
+        SecureHandlerSetFrameRef(c, "ring", header)
+        SecureHandlerSetFrameRef(c, "active", activeButton)
+        for i, b in ipairs(setButtons) do SecureHandlerSetFrameRef(c, "set" .. i, b) end
+    end
+end
+
+--- Shows page `index` of the one-row bar (out of combat).
+---@param index integer
+function Bar.ShowPage(index)
+    if not bar or InCombatLockdown() or not bar:GetAttribute("pager") then return end
+    local n = bar:GetAttribute("page-n") or 0
+    if n < 1 then return end
+    index = math.min(math.max(index or 1, 1), n)
+    for i, row in ipairs(rows) do
+        row:SetShown(i == index)
+        row:SetAlpha(1)
+        tiles[i]:SetShown(i == index)
+    end
+    bar:SetAttribute("open", tiles[index].key)
+    bar:SetAttribute("open-prefix", tiles[index]:GetAttribute("prefix"))
+    bar:SetAttribute("page", index)
+end
+
+--- True when the one-row bar ("pages") is active.
+function Bar.IsPaged()
+    return bar ~= nil and bar:GetAttribute("pager") and true or false
 end
 
 --- The bar frame (created on first use).
@@ -434,6 +609,7 @@ end
 --- combat, only while the bar is shown).
 ---@param index integer
 function Bar.OpenRow(index)
+    if bar and bar:GetAttribute("pager") then return Bar.ShowPage(index) end
     if not bar or InCombatLockdown() or not bar:IsShown() or not rows[index] or not tiles[index].key then return end
     for _, row in ipairs(rows) do row:Hide() end
     if not content:IsShown() and bar:GetAttribute("full-width") then
@@ -475,6 +651,13 @@ function Bar.SetContent(byElement, utility, showRanks, resolveIcon, sets)
     end
     Bar.groups = groups
 
+    -- Layout "pages": one page (tile + totem row) at a time, see the header.
+    local paged = ns.db.barLayout == "pages" and #groups > 0
+    bar:SetAttribute("pager", paged or nil)
+    bar:SetAttribute("page-sets", (paged and sets) and true or nil)
+    bar:SetAttribute("page-n", #groups)
+    if not paged then bar:SetAttribute("page", nil) end
+
     -- Orientation: "along" runs left to right (horizontal) or top to bottom
     -- (vertical); Place puts a TILE-sized button at position `along`.
     local vertical = ns.db.barOrientation == "vertical"
@@ -511,24 +694,61 @@ function Bar.SetContent(byElement, utility, showRanks, resolveIcon, sets)
     end
 
     local x = PAD + handleLen
+    if paged then
+        -- page strip (arrows + number), then all page tiles on one spot
+        Place(strip, x)
+        if vertical then
+            strip:ClearAllPoints()
+            strip:SetPoint("TOPLEFT", bar, "TOPLEFT", PAD + (TILE - STRIP) / 2, -x)
+        end
+        strip:Show()
+        x = x + (vertical and TILE or STRIP) + gap
+    else
+        strip:Hide()
+    end
+    local pageNames = false
     for i, tile in ipairs(tiles) do
         local group = groups[i]
         if group then
             Place(tile, x)
             tile:SetAttribute("group", group.key)
             tile:SetAttribute("prefix", group.prefix)
+            tile:SetAttribute("_onclick", paged and ns.SecureSnippets.BAR_PAGE or TILE_ONCLICK)
             tile.key, tile.elementKey = group.key, group.element
             tile.icon:SetTexture(group.icon)
             tile.label:SetText(group.label)
             tile.isSet = group.element == nil
-            tile.label:SetShown(not vertical and NameShown(group))
+            -- the page tile carries its name below it in both orientations
+            tile.label:SetShown((paged or not vertical) and NameShown(group) and true or false)
+            if NameShown(group) then pageNames = true end
             tile.along = x
             tile:Show()
-            x = x + TILE + gap
+            if not paged then x = x + TILE + gap end
         else
             tile.key, tile.elementKey = nil, nil
             tile:Hide()
         end
+    end
+    -- one-row bar: the totem area is as long as the longest page (fixed width)
+    local rowStart
+    if paged then
+        x = x + TILE + gap + ((vertical and pageNames) and LABEL or 0)
+        bar.pageSeparator:ClearAllPoints()
+        if vertical then
+            bar.pageSeparator:SetSize(TILE, 1)
+            bar.pageSeparator:SetPoint("TOPLEFT", bar, "TOPLEFT", PAD, -(x + 2))
+        else
+            bar.pageSeparator:SetSize(1, TILE)
+            bar.pageSeparator:SetPoint("TOPLEFT", bar, "TOPLEFT", x + 2, -PAD)
+        end
+        bar.pageSeparator:Show()
+        x = x + gap + 4
+        rowStart = x
+        local longest = 1
+        for _, group in ipairs(groups) do longest = math.max(longest, #group.items) end
+        x = x + longest * (TILE + gap)
+    else
+        bar.pageSeparator:Hide()
     end
 
     local readyUtility = {}
@@ -585,7 +805,10 @@ function Bar.SetContent(byElement, utility, showRanks, resolveIcon, sets)
         local group = groups[i]
         local list = group and group.items or {}
         local maxRanks = 0
-        local rowName = vertical and NameShown(group)
+        -- one-row bar: the row lives in the (foldable) content, without a frame
+        row:SetParent(paged and content or bar)
+        RowFrame(row, not paged)
+        local rowName = vertical and not paged and NameShown(group)
         local bottom = PAD + (rowName and LABEL or 0)
         row.label:SetText(group and group.label or "")
         row.label:SetShown(rowName and true or false)
@@ -593,7 +816,13 @@ function Bar.SetContent(byElement, utility, showRanks, resolveIcon, sets)
             local b = row.buttons[j] or CastButton(row, TILE)
             row.buttons[j] = b
             b:ClearAllPoints()
-            b:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", PAD + (j - 1) * (TILE + gap), bottom)
+            if paged and vertical then
+                b:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -(j - 1) * (TILE + gap))
+            elseif paged then
+                b:SetPoint("TOPLEFT", row, "TOPLEFT", (j - 1) * (TILE + gap), 0)
+            else
+                b:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", PAD + (j - 1) * (TILE + gap), bottom)
+            end
             Assign(b, slot.spell or slot.name, slot.spellID, slot.icon, slot.rankLabel, slot.status ~= "ready")
             b.totemName, b.element = slot.name, slot.element
             b.field = j
@@ -606,7 +835,12 @@ function Bar.SetContent(byElement, utility, showRanks, resolveIcon, sets)
                 local rb = column[k] or CastButton(row, SMALL)
                 column[k] = rb
                 rb:ClearAllPoints()
-                rb:SetPoint("BOTTOM", b, "TOP", 0, math.max(gap, 4) + (k - 1) * (SMALL + 4))
+                if paged and vertical then
+                    -- a column bar has no room above: the ranks run to the side
+                    rb:SetPoint("LEFT", b, "RIGHT", math.max(gap, 4) + (k - 1) * (SMALL + 4), 0)
+                else
+                    rb:SetPoint("BOTTOM", b, "TOP", 0, math.max(gap, 4) + (k - 1) * (SMALL + 4))
+                end
                 Assign(rb, ranks[k].spell, ranks[k].spellID, slot.icon, ranks[k].label, false)
             end
             for k = math.min(#ranks, MAX_RANKS) + 1, #column do column[k]:Hide() end
@@ -631,7 +865,17 @@ function Bar.SetContent(byElement, utility, showRanks, resolveIcon, sets)
         local height = PAD + bottom + TILE + (maxRanks > 0 and (math.max(gap, 4) + maxRanks * (SMALL + 4)) or 0)
         row:SetSize(width, height)
         row:ClearAllPoints()
-        if vertical then
+        if paged then
+            -- inside the bar, after the page tile
+            local length = math.max(1, #list) * (TILE + gap) - gap
+            if vertical then
+                row:SetSize(TILE, length)
+                row:SetPoint("TOPLEFT", bar, "TOPLEFT", PAD, -rowStart)
+            else
+                row:SetSize(length, TILE)
+                row:SetPoint("TOPLEFT", bar, "TOPLEFT", rowStart, -PAD)
+            end
+        elseif vertical then
             -- the totems line up with their tile; ranks grow upwards, the name sits below
             local tileBottom = PAD + handleLen + (i - 1) * (TILE + gap) + TILE
             local y = -(tileBottom + bottom)
@@ -645,6 +889,13 @@ function Bar.SetContent(byElement, utility, showRanks, resolveIcon, sets)
             row:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", offset, 2)
         end
     end
+    if paged then
+        -- sets: the page is the active set; elements: keep the page shown
+        local page = sets and (ns.charDB.activeSet or 0) or (bar:GetAttribute("page") or 1)
+        if page < 1 then page = 1 end
+        Bar.ShowPage(page)
+    end
+    Bar.ApplyStyle()
     Bar.UpdateState()
     Bar.UpdateHotkeys()
 end
@@ -672,6 +923,10 @@ function Bar.Configure(isActive, isPersistent)
         bar:SetSize(bar:GetAttribute("full-width"), bar:GetAttribute("full-height") or bar:GetHeight())
     end
     bar:SetShown(isActive and isPersistent)
+    if bar:GetAttribute("pager") then
+        Bar.ShowPage(bar:GetAttribute("page") or 1)
+        return
+    end
     -- "keep open": a row that was open stays open (e.g. settings applied after a fight)
     if rowMode == "keep" and wasOpen then
         for i, tile in ipairs(tiles) do
@@ -750,7 +1005,7 @@ end
 --- not close: it only turns faint and closes after the fight.
 ---@param elapsed number
 function Bar.FadeStep(elapsed)
-    if rowMode ~= "fade" or not bar:IsShown() or editing then return end
+    if rowMode ~= "fade" or not bar:IsShown() or editing or bar:GetAttribute("pager") then return end
     local open = bar:GetAttribute("open")
     if not open then
         idle = 0

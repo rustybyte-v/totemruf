@@ -6,7 +6,7 @@
 
 <p align="center">
   Totems stellen mit einer Geste – Kreismenü und Totemleiste für Schamanen auf <b>WoW Forever</b>.<br>
-  Version 1.0.0-beta.3 (Beta) · getestet mit WoW Forever 1.60.1 (Build 71346, Interface 16001)
+  Version 1.0.0-beta.4 (Beta) · getestet mit WoW Forever 1.60.1 (Build 71346, Interface 16001)
 </p>
 
 > **Hobbyprojekt.** Totemruf entsteht in meiner Freizeit. Es ist sorgfältig getestet, kann aber Fehler enthalten. Wenn dir etwas auffällt, sag mir bitte Bescheid – siehe [Fehler melden](#fehler-melden-und-feedback).
@@ -117,6 +117,7 @@ Der Rechtsklick wirkt nur, solange die Maus über dem sichtbaren Kreis ist. Übe
 - **Geste wie im Kreis:** Halte die Taste „Kreis / Leiste öffnen“ – die Leiste erscheint. Zeige auf ein Element oder Set: Seine Reihe öffnet sich ohne Klick. Lass über einem Totem los: Es wird gestellt. Lässt du woanders los, bleibt die Leiste zum Klicken offen; der nächste Tastendruck blendet sie wieder aus.
 - Eine Set-Taste mit „Auswahlkreis“ öffnet direkt die Reihe ihres Sets; über einem Totem loslassen stellt es.
 - Das Logo links klappt die Leiste ein und aus. Wechselst du das Set, klappt sie automatisch wieder auf.
+- **Eine Reihe zum Blättern** (*Leiste → Aufbau*): Die Leiste zeigt immer nur ein Element oder Set mit all seinen Totems (bis zu 8), immer gleich breit. Die Pfeile daneben (hoch: weiter, runter: zurück) oder Klick / Rechtsklick auf die erste Kachel blättern – bei Sets wechselt damit auch das aktive Set, genau wie mit den Tasten „Nächstes/Vorheriges Set“.
 - Feldtaste 1–8 stellt das Totem 1–8 der offenen Reihe.
 
 ---
@@ -153,7 +154,7 @@ Alle Tasten lassen sich im Reiter **Tastenbelegung** (Feld anklicken, Taste drü
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
 | **Kreis / Leiste öffnen**     | Öffnet den Kreis bzw. die Leiste (halten, zeigen, loslassen).                                |
 | **Aktives Set**               | Führt das aktive Set aus – je nach dessen Verhalten.                                         |
-| **Nächstes / Vorheriges Set** | Macht das nächste bzw. vorherige Set aktiv, auch im Kampf.                                   |
+| **Nächstes / Vorheriges Set / Element** | Sets: macht das nächste bzw. vorherige Set aktiv. Klassisch: öffnet das nächste bzw. vorherige Element. Auch im Kampf. |
 | **Feld 1–8** (aufklappbar)    | Wählt ein Feld des offenen Kreises oder der offenen Reihe, sonst ein Totem des aktiven Sets. |
 | **Set 1–6** (Erweitert)       | Eine eigene Taste pro Set.                                                                   |
 
@@ -228,6 +229,7 @@ Das Einstellungsfenster öffnest du mit `/totemruf` oder über das Minimap-Symbo
 - **Im Kampf** lassen sich Kreis, Leiste, Tasten und Sets ganz normal benutzen. Einstellungen, die gesicherte Schaltflächen ändern (Design, Profile, Sets bearbeiten), übernimmt Totemruf nach dem Kampf.
 - **Laufzeiten im Kampf:** Der Client gibt Totem-Laufzeiten im Kampf nicht an Addons heraus. Totemruf merkt sich darum die Dauer jedes Totems, sobald du es einmal außerhalb des Kampfes gestellt hast, und rechnet im Kampf damit weiter. Wird ein Totem im Kampf zerstört, bemerkt Totemruf das erst nach dem Kampf.
 - **Nur für Schamanen:** Auf anderen Klassen bleibt Totemruf inaktiv – kein Kreis, keine Leiste, kein Minimap-Symbol.
+- **Dunkler Stil:** Unter *Allgemein → Darstellung → Stil* wechseln Kreis und Leiste von Bronze zu einem flachen Look in Schwarz und Grau (dünne Rahmen, schlichte Tastenkürzel, graues Logo), der gut zu schlichten Aktionsleisten-Addons passt. *Ohne Rand* blendet auch die grauen Ränder aus.
 - **Nur erlernte Totems** sind stellbar. Noch nicht erlernte erscheinen blass mit Schloss und werden nach dem Erlernen automatisch nutzbar.
 - **Blizzard-Totemleiste:** Sie lässt sich ausblenden („Allgemein → Oberfläche“). _Call of the Elements_ funktioniert dabei weiter.
 

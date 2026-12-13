@@ -4,7 +4,7 @@
 ## Notes-deDE: Totems mit einer Geste: Runenkreis oder Totemleiste, eigene Totem-Sets, Profile.
 ## Author: rustybyte-v
 ## IconTexture: Interface\AddOns\Totemruf\Media\Logo-Compact
-## Version: 1.0.0-beta.3
+## Version: 1.0.0-beta.4
 ## SavedVariables: TotemrufDB
 ## SavedVariablesPerCharacter: TotemrufCharDB
 

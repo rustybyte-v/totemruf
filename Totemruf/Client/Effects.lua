@@ -44,6 +44,7 @@ local function Create()
     groups = {}
 
     local mask = frame:CreateTexture(nil, "ARTWORK")
+    frame.mask = mask
     mask:SetAllPoints()
     mask:SetTexture(MEDIA .. "Logo-Mask")
     mask:SetAlpha(0)
@@ -90,6 +91,7 @@ function Effects.Play()
     frame:SetScale(ns.Settings.ClampScale(ns.db.scale))
     frame:ClearAllPoints()
     frame:SetPoint("CENTER", anchor, "CENTER")
+    frame.mask:SetDesaturated(ns.db.style == "dark") -- dark style: gray logo
     frame:Show()
     for _, g in ipairs(groups) do
         g:Stop()

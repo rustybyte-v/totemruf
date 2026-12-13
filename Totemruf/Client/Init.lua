@@ -290,6 +290,45 @@ ProfileProxy = function(raw)
     })
 end
 
+-- Diagnostics ---------------------------------------------------------------------
+
+--- Visibility of ring or bar as one word: "key" | "hover" | "always".
+local function VisibilityWord(always, hover)
+    if not always then return "key" end
+    return hover and "hover" or "always"
+end
+
+--- Keys of a binding action as text ("-" when unbound).
+local function KeysOf(action)
+    local keys = { GetBindingKey(action) }
+    return #keys > 0 and table.concat(keys, " / ") or "-"
+end
+
+--- "/totemruf info": everything a bug report needs, in plain English so the
+--- author can read reports from every locale. Players copy it from the chat.
+local function PrintInfo()
+    local getMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+    local addonVersion = getMeta and getMeta(ADDON, "Version")
+    local version, build, _, interface = GetBuildInfo()
+    Print(("version %s | client %s, build %s, interface %s, project %s, locale %s, language %s"):format(
+        tostring(addonVersion or "?"), tostring(version), tostring(build), tostring(interface),
+        tostring(WOW_PROJECT_ID), tostring(GetLocale()), tostring(ns.db.language)))
+    local sets = ns.charDB.sets or {}
+    local behaviors = {}
+    for i, set in ipairs(sets) do behaviors[#behaviors + 1] = i .. "=" .. tostring(set.behavior) end
+    Print(("design %s, mode %s, profile \"%s\", active set %s, auto switch %s, sets: %s"):format(
+        tostring(ns.db.theme), tostring(ns.charDB.displayMode), tostring(ns.ProfileName()),
+        tostring(ns.charDB.activeSet), ns.charDB.autoSwitch and "on" or "off",
+        #behaviors > 0 and table.concat(behaviors, ", ") or "none"))
+    Print(("ring %s, after placing %s | bar %s, totem row %s | ranks %s, timers %s"):format(
+        VisibilityWord(ns.db.alwaysShow, ns.db.ringHover), tostring(ns.db.afterCast),
+        VisibilityWord(ns.db.barAlwaysShow, ns.db.barHover), tostring(ns.db.rowVisibility),
+        ns.db.showRanks and "on" or "off", ns.db.showTimers and "on" or "off"))
+    Print(("keys: open %s, active set %s | combat %s, debug %s"):format(
+        KeysOf("CLICK TotemrufSelectButton:LeftButton"), KeysOf("CLICK TotemrufActiveSetButton:LeftButton"),
+        InCombatLockdown() and "yes" or "no", ns.db.debug and "on" or "off"))
+end
+
 -- Profiles ------------------------------------------------------------------------
 
 --- Name of this character's profile.
@@ -597,13 +636,7 @@ SlashCmdList.TOTEMRUF = function(msg)
             Print(ns.L.MSG_LANGUAGE:format(ns.db.language))
         end
     elseif cmd == "info" then
-        local version, build, date, interface = GetBuildInfo()
-        Print(("client %s, build %s (%s), interface %s, project %s, locale %s"):format(
-            tostring(version), tostring(build), tostring(date), tostring(interface),
-            tostring(WOW_PROJECT_ID), tostring(GetLocale())))
-        local key1, key2 = GetBindingKey("CLICK TotemrufSelectButton:LeftButton")
-        Print(ns.L.MSG_INFO_KEY:format(tostring(key1 or ns.L.MSG_KEY_NONE),
-            key2 and (" / " .. key2) or "", ns.db.debug and ns.L.MSG_ON or ns.L.MSG_OFF))
+        PrintInfo()
     elseif cmd == "" or cmd == "options" or cmd == "optionen" then
         ns.Options.Toggle()
     elseif cmd == "totembar" then

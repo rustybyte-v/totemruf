@@ -6,7 +6,7 @@
 
 <p align="center">
   Place totems with a single gesture – ring menu and totem bar for shamans on <b>WoW Forever</b>.<br>
-  Version 1.0.0-beta.3 (beta) · tested with WoW Forever 1.60.1 (build 71346, interface 16001)
+  Version 1.0.0-beta.4 (beta) · tested with WoW Forever 1.60.1 (build 71346, interface 16001)
 </p>
 
 > **Hobby project.** Totemruf is made in my spare time. It is carefully tested but may still contain bugs. If you notice something, please let me know – see [Bug reports and feedback](#bug-reports-and-feedback).
@@ -117,6 +117,7 @@ The right click only acts while the mouse is over the visible ring. Everywhere e
 - **Gesture like the ring:** hold the key "Open ring / bar" – the bar appears. Point at an element or set: its row opens without a click. Release over a totem: it is placed. Release anywhere else: the bar stays open for clicking, the next key press hides it again.
 - A set key with "Pick in ring" opens its set's row right away; release over a totem to place it.
 - The logo on the left collapses and expands the bar. Switching sets expands it again automatically.
+- **One row to page through** (*Bar → Layout*): the bar shows one element or set at a time with all its totems (up to 8), always at the same width. The arrows next to it (up: next, down: previous) or a click / right click on the first tile switch the page – with sets this also switches the active set, just like the keys "Next/Previous set".
 - Field key 1–8 places totem 1–8 of the open row.
 
 ---
@@ -153,7 +154,7 @@ All keys can be set in the **Key bindings** tab (click a field, press a key, ESC
 | -------------------------- | --------------------------------------------------------------------------- |
 | **Open ring / bar**        | Opens the ring or the bar (hold, point, release).                           |
 | **Active set**             | Uses the active set – according to its behavior.                            |
-| **Next / previous set**    | Makes the next or previous set active, also in combat.                      |
+| **Next / previous set / element** | Sets: makes the next or previous set active. Classic: opens the next or previous element. Also in combat. |
 | **Field 1–8** (expandable) | Picks a field of the open ring or row, otherwise a totem of the active set. |
 | **Set 1–6** (advanced)     | One key per set.                                                            |
 
@@ -230,6 +231,7 @@ The screenshots show the German or English interface depending on the game langu
 - **In combat** ring, bar, keys and sets work normally. Settings that change secure buttons (design, profiles, editing sets) are applied after the fight.
 - **Durations in combat:** the client does not hand totem durations to addons in combat. Totemruf therefore remembers each totem's duration once you have placed it out of combat and keeps counting with it in combat. If a totem is destroyed in combat, Totemruf only notices after the fight.
 - **Shamans only:** on other classes Totemruf stays inactive – no ring, no bar, no minimap button.
+- **Dark style:** under *General → Display → Style* ring and bar switch from bronze to a flat black-and-grey look (thin frames, plain key labels, gray logo) that sits well next to flat action bar addons. *No border* hides the grey edges as well.
 - **Only learned totems** can be placed. Unlearned ones appear faded with a lock and become usable automatically once learned.
 - **Blizzard's totem bar** can be hidden ("General → Interface"). _Call of the Elements_ keeps working.
 

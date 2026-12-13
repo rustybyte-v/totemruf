@@ -35,6 +35,28 @@ Snippets.MAX_SEGMENTS = 12
 --- Most rank pips per totem (rank fan / rank column).
 Snippets.MAX_PIPS = 6
 
+--- One-row bar ("pages"): shows page `page` - its row and its page tile -
+--- and hides the others. Restricted code fragment; expects the locals `bar`
+--- and `page`.
+local SHOW_PAGE = [=[
+for i = 1, 6 do
+    local row = bar:GetFrameRef("row" .. i)
+    if row then row:Hide() end
+    local tile = bar:GetFrameRef("tile" .. i)
+    if tile then tile:Hide() end
+end
+local ownRow = bar:GetFrameRef("row" .. page)
+if ownRow then ownRow:Show() end
+local ownTile = bar:GetFrameRef("tile" .. page)
+if ownTile then
+    ownTile:Show()
+    bar:SetAttribute("open", ownTile:GetAttribute("group"))
+    bar:SetAttribute("open-prefix", ownTile:GetAttribute("prefix"))
+end
+bar:SetAttribute("page", page)
+]=]
+Snippets.SHOW_PAGE = SHOW_PAGE
+
 --- Pre-click of the select button (see the file header).
 Snippets.SELECT_PRE = [=[
 -- "Sequence" set buttons cast their /castsequence macro; nothing to decide here.
@@ -56,7 +78,12 @@ if ring:GetAttribute("mode") == "bar" then
     local bar = self:GetFrameRef("bar")
     if down then
         local setIndex = self:GetAttribute("open-set")
-        if setIndex then
+        if setIndex and bar:GetAttribute("pager") then
+            bar:Show()
+            local page = setIndex
+]=] .. SHOW_PAGE .. [=[
+            bar:SetAttribute("gesture", true)
+        elseif setIndex then
             bar:Show()
             for i = 1, 6 do
                 local row = bar:GetFrameRef("row" .. i)
@@ -112,13 +139,16 @@ if ring:GetAttribute("mode") == "bar" then
     self:SetAttribute("*type*", "spell")
     self:SetAttribute("*spell*", spell)
     -- like a click in the bar: the row closes unless "keep open" / "fade"
+    -- (the one-row bar keeps its page and only hides)
     if not bar:GetAttribute("keep-row") then
-        for i = 1, 6 do
-            local row = bar:GetFrameRef("row" .. i)
-            if row then row:Hide() end
+        if not bar:GetAttribute("pager") then
+            for i = 1, 6 do
+                local row = bar:GetFrameRef("row" .. i)
+                if row then row:Hide() end
+            end
+            bar:SetAttribute("open", nil)
+            bar:SetAttribute("open-prefix", nil)
         end
-        bar:SetAttribute("open", nil)
-        bar:SetAttribute("open-prefix", nil)
         if not bar:GetAttribute("persistent") then bar:Hide() end
     end
     ring:SetAttribute("result", "cast:" .. spell)
@@ -343,7 +373,10 @@ return false
 -- new set and, in the bar with display "sets", opens the new set's row.
 -- Attributes: self "delta" (+1/-1); refs "ring", "bar", "active", "set1".."set6";
 -- ring "set-count", "active-set".
-Snippets.CYCLE_SET = [=[
+
+--- Switches the active set by `delta` (keys "next/previous set", paging in
+--- the one-row bar). Restricted code fragment; expects the local `delta`.
+local CYCLE_CORE = [=[
 local ring = self:GetFrameRef("ring")
 local count = ring:GetAttribute("set-count") or 0
 if count < 1 then
@@ -351,7 +384,6 @@ if count < 1 then
     ring:SetAttribute("seq", (ring:GetAttribute("seq") or 0) + 1)
     return
 end
-local delta = self:GetAttribute("delta") or 1
 local active = ring:GetAttribute("active-set") or 0
 local new
 if active < 1 or active > count then
@@ -375,7 +407,11 @@ if view == "set" or view == "setchoice" then
 end
 if ring:GetAttribute("mode") == "bar" and ring:GetAttribute("start-view") == "setchoice" then
     local bar = self:GetFrameRef("bar")
-    if bar:IsShown() then
+    if bar:GetAttribute("pager") then
+        -- one-row bar: the new active set is the visible page
+        local page = new
+]=] .. SHOW_PAGE .. [=[
+    elseif bar:IsShown() then
         for i = 1, 6 do
             local row = bar:GetFrameRef("row" .. i)
             if row then row:Hide() end
@@ -396,6 +432,103 @@ end
 ring:SetAttribute("result", "active-set")
 ring:SetAttribute("seq", (ring:GetAttribute("seq") or 0) + 1)
 ]=]
+
+--- Display "classic": the keys "next/previous set / element" switch the
+--- element instead - the open totem ring of the ring, the open row of the
+--- bar or the page of the one-row bar (shows ring or bar if needed).
+--- Restricted code fragment; expects the local `delta`, returns when done.
+local CYCLE_ELEMENT = [=[
+local ring = self:GetFrameRef("ring")
+if ring:GetAttribute("start-view") == "element" then
+    if ring:GetAttribute("mode") == "bar" then
+        local bar = self:GetFrameRef("bar")
+        local n = bar:GetAttribute("page-n") or 0
+        if n < 1 then return end
+        local current = bar:GetAttribute("pager") and (bar:GetAttribute("page") or 1) or 0
+        if current == 0 then
+            for k = 1, n do
+                local t = bar:GetFrameRef("tile" .. k)
+                if t and t:GetAttribute("group") == bar:GetAttribute("open") then current = k end
+            end
+        end
+        local page
+        if current == 0 then
+            if delta > 0 then page = 1 else page = n end
+        else
+            page = (current - 1 + delta) % n + 1
+        end
+        bar:Show()
+        if bar:GetAttribute("pager") then
+]=] .. SHOW_PAGE .. [=[
+        else
+            for i = 1, 6 do
+                local row = bar:GetFrameRef("row" .. i)
+                if row then row:Hide() end
+            end
+            local own = bar:GetFrameRef("row" .. page)
+            if own then own:Show() end
+            local tile = bar:GetFrameRef("tile" .. page)
+            -- a collapsed bar unfolds with the row
+            local content = bar:GetFrameRef("content")
+            if content and not content:IsShown() and bar:GetAttribute("full-width") then
+                content:Show()
+                bar:SetWidth(bar:GetAttribute("full-width"))
+                bar:SetHeight(bar:GetAttribute("full-height"))
+            end
+            if tile then
+                bar:SetAttribute("open", tile:GetAttribute("group"))
+                bar:SetAttribute("open-prefix", tile:GetAttribute("prefix"))
+            end
+        end
+    else
+        local n = ring:GetAttribute("element-n") or 0
+        if n < 1 then return end
+        local current = 0
+        if ring:GetAttribute("view") == "totem" then
+            for k = 1, n do
+                if ring:GetAttribute("element-key-" .. k) == ring:GetAttribute("element") then current = k end
+            end
+        end
+        local index
+        if current == 0 then
+            if delta > 0 then index = 1 else index = n end
+        else
+            index = (current - 1 + delta) % n + 1
+        end
+        ring:SetAttribute("marked", nil)
+        ring:SetAttribute("set", nil)
+        ring:SetAttribute("element", ring:GetAttribute("element-key-" .. index))
+        ring:SetAttribute("view", "totem")
+        ring:Show()
+    end
+    ring:SetAttribute("result", "element")
+    ring:SetAttribute("seq", (ring:GetAttribute("seq") or 0) + 1)
+    return
+end
+]=]
+
+--- Keys "next / previous set / element" (secure click handlers, also in
+--- combat): with sets the active set, with "classic" the element.
+Snippets.CYCLE_SET = [=[
+local delta = self:GetAttribute("delta") or 1
+]=] .. CYCLE_ELEMENT .. CYCLE_CORE
+
+--- Paging in the one-row bar (arrows and the page tile; right click goes
+--- back). With sets the page is the active set (same switch as the keys
+--- "next/previous set"); with elements only the visible page changes.
+Snippets.BAR_PAGE = [=[
+local bar = self:GetFrameRef("bar")
+if not bar:GetAttribute("pager") then return end
+local delta = self:GetAttribute("delta") or 1
+if button == "RightButton" then delta = -delta end
+if not bar:GetAttribute("page-sets") then
+    local n = bar:GetAttribute("page-n") or 0
+    if n < 1 then return end
+    local page = ((bar:GetAttribute("page") or 1) - 1 + delta) % n + 1
+]=] .. SHOW_PAGE .. [=[
+    return
+end
+]=] .. CYCLE_CORE
 
 -- Keys "field 1".."field 8" (pre-click of a secure action button; the field
 -- number is the attribute "field"). Acts on what is open:
@@ -476,12 +609,14 @@ elseif inRing then
 end
 -- like a click in the bar: the row closes unless "keep open" / "fade" (keep-row)
 if inBar and not bar:GetAttribute("keep-row") then
-    for i = 1, 6 do
-        local row = bar:GetFrameRef("row" .. i)
-        if row then row:Hide() end
+    if not bar:GetAttribute("pager") then
+        for i = 1, 6 do
+            local row = bar:GetFrameRef("row" .. i)
+            if row then row:Hide() end
+        end
+        bar:SetAttribute("open", nil)
+        bar:SetAttribute("open-prefix", nil)
     end
-    bar:SetAttribute("open", nil)
-    bar:SetAttribute("open-prefix", nil)
     if not bar:GetAttribute("persistent") then bar:Hide() end
 end
 ring:SetAttribute("result", "cast:" .. spell)
@@ -493,7 +628,7 @@ return nil, true
 --- (bar attribute "gesture"), hovering a tile opens its totem row.
 Snippets.BAR_TILE_ENTER = [=[
 local bar = self:GetFrameRef("bar")
-if not bar:GetAttribute("gesture") then return end
+if not bar:GetAttribute("gesture") or bar:GetAttribute("pager") then return end
 local key = self:GetAttribute("group")
 if not key or bar:GetAttribute("open") == key then return end
 for i = 1, 6 do
