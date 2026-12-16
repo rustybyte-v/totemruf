@@ -76,6 +76,14 @@ function SpellBook.ScanTotems()
     return result
 end
 
+--- Names of every active spell the player has learned (any rank).
+---@return table<string, true>
+function SpellBook.LearnedNames()
+    local names = {}
+    ForEachPlayerSpell(function(name) names[name] = true end)
+    return names
+end
+
 --- Localized spell name, nil when this client does not know the spell.
 ---@param spellID integer
 ---@return string|nil

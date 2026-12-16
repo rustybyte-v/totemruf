@@ -88,10 +88,12 @@ function Effects.Play()
     if not frame then Create() end
     local anchor = (ns.Ring.GetMode() == "bar") and ns.Bar.GetHandle() or ns.Ring.GetDisplay()
     if not anchor then return end
-    frame:SetScale(ns.Settings.ClampScale(ns.db.scale))
+    frame:SetScale(ns.Ring.GetMode() == "bar" and ns.Settings.ClampBarScale(ns.db.barScale)
+        or ns.Settings.ClampScale(ns.db.scale))
     frame:ClearAllPoints()
     frame:SetPoint("CENTER", anchor, "CENTER")
-    frame.mask:SetDesaturated(ns.db.style == "dark") -- dark style: gray logo
+    local style = ns.Ring.GetMode() == "bar" and ns.db.barStyle or ns.db.style
+    frame.mask:SetDesaturated(style == "dark") -- dark style: gray logo
     frame:Show()
     for _, g in ipairs(groups) do
         g:Stop()

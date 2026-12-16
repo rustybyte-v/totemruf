@@ -45,6 +45,23 @@ function tests.dark_style_merges_overrides_and_keeps_the_rest()
     T.eq(ns.Themes.Styled(runes, "bronze", true), runes, "no effect on bronze")
 end
 
+function tests.night_style()
+    local runes = ns.Themes.Get("runes")
+    local night = ns.Themes.Styled(runes, "night")
+    T.eq(night.night, true); T.eq(night.plain, false)
+    T.ok(not night.flat, "key plates stay"); T.ok(not night.grayLogo)
+    T.ok(night.textures.ring:find("Ring%-Night")); T.ok(night.textures.keycap:find("KeyCap%-Night"))
+    T.eq(night.textures.rune, runes.textures.rune, "untouched textures kept")
+    T.eq(ns.Themes.Styled(runes, "night"), night, "cached")
+    local bar = ns.Themes.Styled(ns.Themes.Get("bar"), "night")
+    T.ok(bar.textures.iconRing:find("IconRing%-Night")); T.eq(bar.night, true)
+    -- "no border" also for night: rims without gold, everything else stays
+    local plain = ns.Themes.Styled(runes, "night", true)
+    T.ok(plain ~= night); T.eq(plain.plain, true); T.eq(plain.night, true)
+    T.ok(plain.textures.ring:find("Ring%-NightPlain")); T.ok(plain.textures.iconRing:find("IconRing%-NightPlain"))
+    T.eq(plain.textures.keycap, night.textures.keycap)
+end
+
 function tests.invalid_theme_rejected()
     T.errors(function() ns.Themes.Register({ key = "x", labelKey = "X", iconMode = "fancy", colors = {}, textures = {} }) end)
     T.errors(function() ns.Themes.Register({ key = "y", labelKey = "Y", iconMode = "spell", colors = { ring = { 1, 1, 1 } }, textures = {} }) end)

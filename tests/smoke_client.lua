@@ -22,6 +22,7 @@ local function Obj(kind)
             if k == "CreateTexture" or k == "CreateMaskTexture" or k == "CreateFontString" or k == "CreateLine" then return Obj("Region") end
             if k == "GetCenter" then return 500, 400 end
             if k == "GetEffectiveScale" then return 1 end
+            if k == "GetFrameLevel" then return 1 end
             if k == "GetWidth" then return 1920 end
             if k == "GetHeight" then return self.h or 1080 end
             if k == "SetHeight" then self.h = ...; return end
@@ -31,6 +32,7 @@ local function Obj(kind)
             if k == "GetMinMaxValues" then return 50, 200 end
             if k == "GetScale" then return self.scale or 1 end
             if k == "SetAlpha" then self.alpha = ...; return end
+            if k == "SetTexture" then self.texture = ...; return end
             -- the client: "Cannot set tex coords when texture has mask"
             if k == "SetMask" then self.masked = true; return end
             if k == "SetTexCoord" then assert(not self.masked, "SetTexCoord on a masked texture"); return end
@@ -40,7 +42,7 @@ local function Obj(kind)
             if k == "EnableMouse" then self.mouseOff = not ...; return end
             if k == "GetChecked" then return self.checked end
             if k == "SetShown" then self.shown = ... and true or false; return end
-            if k == "GetThumbTexture" or k == "GetHighlightTexture" then return Obj("Region") end
+            if k == "GetThumbTexture" or k == "GetHighlightTexture" or k == "GetStatusBarTexture" then return Obj("Region") end
             if k == "GetText" then return self.text or "" end
             if k == "HasFocus" then return false end
             if k == "CreateAnimationGroup" or k == "CreateAnimation" then
@@ -70,6 +72,14 @@ _G.ClearOverrideBindings = function() end
 _G.UISpecialFrames = {}
 _G.tinsert = table.insert
 _G.SecureHandlerWrapScript = function() end
+_G.ColorPickerFrame = {
+    SetupColorPickerAndShow = function(self, info) self.info = info end,
+    GetColorRGB = function(self) return unpack(self.rgb) end,
+}
+-- state drivers: remembered per frame ("[combat] show; hide")
+_G.RegisterStateDriver = function(f, state, value) f.driver = value end
+_G.UnregisterStateDriver = function(f) f.driver = nil end
+_G.UnitExists = function() return false end
 _G.GetBuildInfo = function() return "1.60.1", "71346", "Dec 7 2026", 16001 end
 _G.WOW_PROJECT_ID = 18
 -- Key bindings: a small in-memory binding table.
@@ -169,7 +179,15 @@ assert(TotemrufDB.welcomed == true, "welcome message shown")
 local welcomed = false
 for _, line in ipairs(printed) do if line:find(ns.L.MSG_WELCOME, 1, true) then welcomed = true end end
 assert(welcomed, "welcome text printed")
--- The rest of this test drives the key-only mode.
+assert(ns.Looks.CurrentPreset(ns.db) == "mist" and ns.db.elementIcons == "symbol", "new players start frameless")
+assert(ns.db.hideBlizzardTotemBar and not ns.db.callEffect)
+-- The rest of this test starts with the look of the earlier versions ...
+ns.Looks.ApplyPreset(ns.db, "bronze")
+ns.db.elementIcons, ns.db.hideBlizzardTotemBar, ns.db.callEffect = "auto", false, true
+ns.ApplyTheme()
+ns.ApplyBlizzardTotemBar()
+ns.CombatUI.Apply()
+-- ... and drives the key-only mode.
 ns.db.alwaysShow, ns.db.barAlwaysShow = false, false
 ns.ApplyTheme()
 assert(ring.attrs["totem-fire-n"] == 1 and ring.attrs["totem-fire-spell-1"] == "Searing Totem", "fire ring")
@@ -237,21 +255,19 @@ assert(bar and not bar.shown, "bar hidden until the binding opens it")
 assert(ns.Ring.SetPreview("element") and bar.shown, "preview shows the bar")
 ns.Ring.SetPreview(nil)
 assert(not bar.shown)
-panel.edit.checked = true
-panel.edit.scripts.OnClick(panel.edit)
+panel.move.scripts.OnClick(panel.move)
 assert(ns.Ring.IsEditing() and bar.shown, "bar edit mode")
-panel.fix.scripts.OnClick(panel.fix)
+panel.move.scripts.OnClick(panel.move)
 assert(not ns.Ring.IsEditing())
 panel.cards[1].scripts.OnClick(panel.cards[1])
 assert(ns.db.theme == "runes" and ns.Ring.GetMode() == "ring")
-panel.slider.scripts.OnValueChanged(panel.slider, 112)
+panel.ringScale.scripts.OnValueChanged(panel.ringScale, 112)
 assert(math.abs(ns.db.scale - 1.10) < 1e-9, "scale snaps to 5 %: " .. ns.db.scale)
-panel.edit.checked = true
-panel.edit.scripts.OnClick(panel.edit)
+panel.move.scripts.OnClick(panel.move)
 assert(ns.Ring.IsEditing(), "edit mode on")
+assert(panel.move.text.text == ns.L.COMBAT_MOVE_DONE, "the button ends the move mode")
 assert(display.shown, "preview visible while editing")
-panel.slider.scripts.OnValueChanged(panel.slider, 120)
-panel.fix.scripts.OnClick(panel.fix)
+panel.move.scripts.OnClick(panel.move)
 assert(not ns.Ring.IsEditing(), "lock ends edit mode")
 assert(type(ns.db.position.x) == "number")
 -- Always show: ring rests visibly on the element choice, cast returns there.
@@ -635,17 +651,203 @@ assert(frames.TotemrufActiveSetButton.attrs.type == nil and frames.TotemrufActiv
 ns.db.showRanks = false; ns.RebuildTotems()
 panel.tabs[1].scripts.OnClick(panel.tabs[1])
 
--- settings window: size, font, scroll bar on the (taller) general page
-for _, pg in ipairs(panel.pages) do pg.scroll.h = 564 end -- visible area of a page
+-- settings window: nine pages, an intro per page, the quick check on Start
+assert(#panel.tabs == 9 and #panel.pages == 9, "nine pages")
 panel.tabs[1].scripts.OnClick(panel.tabs[1])
-assert(panel.pages[1].scrollBar.shown, "general page scrolls")
-assert(not panel.pages[2].scrollBar.shown, "ring page fits")
+assert(panel.intro.text == ns.L.INTRO_START, "intro of the page")
+assert(panel.tabs[2].state.text == ns.L.STATE_ON and panel.tabs[7].state.text == ns.L.STATE_OFF, "side bar: what is on")
+assert(not panel.ringBanner.shown and panel.barBanner.shown, "the bar page says that the ring is in use")
+assert(panel.readySet.text and panel.readySet.text ~= "", "quick check shows the active set")
+panel.tabs[9].scripts.OnClick(panel.tabs[9])
+assert(panel.pages[9].shown and panel.intro.text == ns.L.INTRO_GENERAL, "page General")
+-- element pictures: drawn symbols or game icons in ring and bar
+panel.elementIcons[3].scripts.OnClick(panel.elementIcons[3])
+assert(ns.db.elementIcons == "spell")
+panel.elementIcons[2].scripts.OnClick(panel.elementIcons[2])
+assert(ns.db.elementIcons == "symbol")
+panel.elementIcons[1].scripts.OnClick(panel.elementIcons[1])
+assert(ns.db.elementIcons == "auto")
+-- pages Shocks and Maelstrom: displays, move mode
+panel.tabs[7].scripts.OnClick(panel.tabs[7])
+assert(panel.pages[7].shown and panel.title.text == ns.L.SECTION_SHOCKS, "page Shocks")
+assert(not ns.db.shockBar and not ns.db.maelstrom, "combat displays are off by default")
+assert(not panel.shockStyle.block.shown and not panel.maelstromForm.block.shown, "a display that is off has nothing to set")
+panel.shockShow.checked = true
+panel.shockShow.scripts.OnClick(panel.shockShow)
+local shockBar = frames.TotemrufShockBar
+assert(ns.db.shockBar and shockBar, "shock bar created")
+assert(panel.shockStyle.block.shown and panel.startShock.checked and panel.tabs[7].state.text == ns.L.STATE_ON)
+assert(ns.CombatUI.ShockCount() >= 0)
+panel.shockCombat.checked = true
+panel.shockCombat.scripts.OnClick(panel.shockCombat)
+assert(ns.db.shockCombatOnly and (ns.CombatUI.ShockCount() == 0 or shockBar.driver == "[combat] show; hide"), "only in combat")
+panel.shockShape[2].scripts.OnClick(panel.shockShape[2])
+assert(ns.db.shockShape == "square")
+panel.maelstromShow.checked = true
+panel.maelstromShow.scripts.OnClick(panel.maelstromShow)
+local maelstrom = frames.TotemrufMaelstrom
+assert(ns.db.maelstrom and maelstrom and maelstrom.shown, "Maelstrom display shown")
+for i = 1, 5 do
+    panel.maelstromForm[i].scripts.OnClick(panel.maelstromForm[i])
+    Tick()
+end
+assert(ns.db.maelstromForm == "arc")
+assert(not panel.maelstromPlace.block.shown, "the arc has no place to choose")
+panel.maelstromForm[4].scripts.OnClick(panel.maelstromForm[4])
+-- every style, arrangement and place of the shock bar; docks come and go
+local function Docked(l, b, w, h)
+    local f = Obj("Frame"); f.GetRect = function() return l, b, w, h end
+    return f
+end
+for _, withDocks in ipairs({ false, true }) do
+    _G.PlayerCastingBarFrame = withDocks and Docked(800, 300, 200, 20) or nil
+    _G.PlayerFrame = withDocks and { PlayerFrameContent = { PlayerFrameContentMain = {
+        ManaBarArea = { ManaBar = Docked(400, 200, 120, 10) }, HealthBarsContainer = Docked(400, 212, 120, 20) } } } or nil
+    for _, choice in ipairs({ panel.shockStyle, panel.shockForm, panel.shockPlace, panel.maelstromPlace }) do
+        for _, button in ipairs(choice) do
+            button.scripts.OnClick(button)
+            assert(choice.value == button.value, "chosen: " .. tostring(button.value))
+            Tick()
+        end
+    end
+    assert((ns.Dock.Rect("player") ~= nil) == withDocks and (maelstrom.docked == true) == withDocks, "docked to the player frame")
+end
+maelstrom.mover.scripts.OnDragStart(maelstrom.mover)
+maelstrom.mover.scripts.OnDragStop(maelstrom.mover)
+assert(ns.db.maelstromDockOffset.x == 0, "not moved: no distance to the dock")
+panel.shockStyle[1].scripts.OnClick(panel.shockStyle[1])
+panel.shockForm[1].scripts.OnClick(panel.shockForm[1])
+panel.shockPlace[1].scripts.OnClick(panel.shockPlace[1])
+panel.maelstromPlace[1].scripts.OnClick(panel.maelstromPlace[1])
+panel.maelstromForm[3].scripts.OnClick(panel.maelstromForm[3])
+assert(ns.db.maelstromForm == "bar" and ns.db.maelstromPlace == "free")
+local move = panel.move
+move.scripts.OnClick(move)
+assert(ns.CombatUI.IsMoving() and ns.Ring.IsEditing() and move.text.text == ns.L.COMBAT_MOVE_DONE, "everything moves")
+assert(maelstrom.mover.shown, "draggable cover")
+maelstrom.mover.scripts.OnDragStop(maelstrom.mover)
+assert(type(ns.db.maelstromPosition.x) == "number")
+panel.tabs[8].scripts.OnClick(panel.tabs[8])
+assert(ns.CombatUI.IsMoving(), "the move mode stays on the next page")
+panel.scripts.OnEvent(panel, "PLAYER_REGEN_DISABLED")
+assert(not ns.CombatUI.IsMoving() and not ns.Ring.IsEditing() and move.text.text == ns.L.COMBAT_MOVE, "a fight ends the move mode")
+ns.db.maelstromPosition = { x = 5, y = 5 }
+panel.resetButtons.maelstrom.scripts.OnClick(panel.resetButtons.maelstrom)
+assert(ns.db.maelstromPosition.y == ns.Combat.DEFAULT_MAELSTROM_POSITION.y, "reset one display")
+-- color at full stacks: suggestions, the game's color picker, a short preview
+do
+    local colors = panel.maelstromColor
+    assert(colors.own and colors[1].glow.shown and not colors.own.glow.shown, "gold is the default")
+    colors[3].scripts.OnClick(colors[3])
+    assert(ns.db.maelstromColor == "FF4D4D" and colors[3].glow.shown and not colors[1].glow.shown, "red chosen")
+    assert(maelstrom.shown, "preview on the display")
+    colors.own.scripts.OnClick(colors.own)
+    local info = _G.ColorPickerFrame.info
+    assert(info.r == 1 and math.abs(info.g - 0x4D / 255) < 1e-9, "starts with the current color")
+    _G.ColorPickerFrame.rgb = { 0, 1, 0 }
+    info.swatchFunc()
+    assert(ns.db.maelstromColor == "00FF00" and colors.own.glow.shown and not colors[3].glow.shown, "own color")
+    info.cancelFunc()
+    assert(ns.db.maelstromColor == "FF4D4D", "cancel brings the old color back")
+    colors[1].scripts.OnClick(colors[1])
+    assert(ns.db.maelstromColor == ns.Combat.DEFAULT_FULL_COLOR)
+end
+-- Maelstrom in combat: the client's aura container fills a display of its own
+do
+    local slot, made = nil, {}
+    local create = _G.CreateFrame
+    _G.CreateFrame = function(kind, ...)
+        local f = create(kind, ...)
+        f.made = kind
+        made[#made + 1] = f
+        f.SetClipsChildren = function(self) self.clips = true end
+        f.SetSize = function(self, w) self.w = w end
+        f.SetPoint = function(self, _, _, _, x) self.x = x end
+        if kind == "AuraContainer" then
+            f.AddAuraSlot = function(_, key, filter, spec)
+                slot = { key = key, filter = filter, spec = spec, button = create("Button") }
+                slot.button.SetApplicationBar = function(_, bar, range) slot.bar, slot.range = bar, range end
+                spec.initializeFrame(slot.button)
+            end
+            f.SetAuraSlotCandidateFilters = function(_, _, filters) slot.ids = filters.includeSpellIDs end
+        end
+        return f
+    end
+    _G.C_XMLUtil = { GetTemplateInfo = function() return {} end }
+    local secret, stacks = false, 2
+    _G.C_Secrets = { ShouldAurasBeSecret = function() return secret end }
+    _G.C_UnitAuras = {
+        GetPlayerAuraBySpellID = function()
+            assert(not secret, "Auras cannot be accessed when secret while tainted")
+        end,
+        GetAuraDataByIndex = function(_, i)
+            assert(not secret, "Auras cannot be accessed when secret while tainted")
+            return i == 1 and { name = "Maelstrom Weapon", spellId = 999123, applications = stacks } or nil
+        end,
+    }
+    -- a form not used before: ns.AuraStacks was not available when the others were made
+    local Stacks = ns.AuraStacks.Create(maelstrom, { 53817 }, 5, function(_, canvas) canvas:CreateTexture() end)
+    assert(Stacks and ns.AuraStacks.status == "ready", ns.AuraStacks.status)
+    assert(slot.filter == "HELPFUL" and slot.spec.candidateFilters.includeSpellIDs[53817], "only this buff")
+    assert(slot.range.minApplications == 0 and slot.range.maxApplications == 5 and slot.bar.made == "StatusBar")
+    -- which windows cover the display (center 0, up to 300 to each side) per
+    -- stack count: one more each time, at full stacks only the last one
+    local windows = {}
+    for _, f in ipairs(made) do if f.clips then windows[#windows + 1] = f end end
+    assert(#windows == 5)
+    for count = 0, 5 do
+        local fill = slot.bar.x - slot.bar.w + slot.bar.w * count / 5
+        for i, w in ipairs(windows) do
+            local right = fill + w.x
+            local left = right - w.w
+            local want = count == 5 and i == 5 or count < 5 and i <= count
+            assert(want and left <= -300 and right >= 300 or not want and (left >= 300 or right <= -300),
+                ("window %d at %d stacks"):format(i, count))
+        end
+    end
+    local holder
+    for _, f in ipairs(made) do if f.made == "Frame" and not holder then holder = f end end
+    assert(holder:GetAlpha() == 0, "invisible until it is needed")
+    Stacks.Show(true)
+    assert(holder:GetAlpha() == 1)
+    Stacks.SetIDs({ 7 })
+    assert(slot.ids[7], "other spell IDs")
+    Stacks.SetEnabled(false)
+    -- out of combat the display learns the ID of the buff on this client
+    ns.CombatUI.UpdateMaelstrom()
+    assert(ns.db.maelstromSpell == 999123, "buff ID remembered")
+    assert(ns.CombatUI.Report():find("read name"), ns.CombatUI.Report())
+    secret = true
+    ns.CombatUI.UpdateMaelstrom() -- must not raise an error
+    _G.CreateFrame = create
+    _G.C_XMLUtil, _G.C_Secrets, _G.C_UnitAuras = nil, nil, nil
+end
+panel.tabs[7].scripts.OnClick(panel.tabs[7])
+panel.rangeGray.scripts.OnClick(panel.rangeGray)
+panel.maelstromShow.checked = false
+panel.maelstromShow.scripts.OnClick(panel.maelstromShow)
+panel.shockShow.checked = false
+panel.shockShow.scripts.OnClick(panel.shockShow)
+assert(not maelstrom.shown and not shockBar.shown, "both off again")
+panel.tabs[9].scripts.OnClick(panel.tabs[9])
+-- language: the same setting as /totemruf language
+panel.languageButtons[3].scripts.OnClick(panel.languageButtons[3])
+assert(ns.db.language == "enUS", "language chosen in the window")
+panel.languageButtons[1].scripts.OnClick(panel.languageButtons[1])
+assert(ns.db.language == "auto")
+
+-- size, font, scroll bar on the (taller) page Bar
+for _, pg in ipairs(panel.pages) do pg.scroll.h = 570 end -- visible area of a page
+panel.tabs[3].scripts.OnClick(panel.tabs[3])
+assert(panel.pages[3].scrollBar.shown, "page Bar scrolls")
+panel.tabs[1].scripts.OnClick(panel.tabs[1])
+assert(not panel.pages[1].scrollBar.shown, "start page fits")
 panel.windowScale.scripts.OnValueChanged(panel.windowScale, 110)
 assert(math.abs(ns.db.optionsScale - 1.1) < 1e-9 and math.abs((panel.scale or 1) - 1) < 1e-9, "no scaling while dragging")
 panel.windowScale.scripts.OnMouseUp(panel.windowScale)
 assert(math.abs(panel.scale - 1.1) < 1e-9, "window size applied on release")
 panel.fontButtons[2].scripts.OnClick(panel.fontButtons[2])
-assert(ns.db.optionsFont == "arial", "font chosen")
+assert(ns.db.optionsFont == "friz", "font chosen")
 panel.fontButtons[1].scripts.OnClick(panel.fontButtons[1])
 panel.windowScale.scripts.OnValueChanged(panel.windowScale, 100)
 panel.windowScale.scripts.OnMouseUp(panel.windowScale)
@@ -669,7 +871,7 @@ assert(ns.db.barSetNames == true)
 -- bar visibility: hide / fade / always
 local fadeButton = panel.barVisibilityButtons[2]
 fadeButton.scripts.OnClick(fadeButton)
-assert(ns.db.rowVisibility == "fade" and fadeButton.checked, "fade chosen")
+assert(ns.db.rowVisibility == "fade" and panel.barVisibilityButtons.value == "fade", "fade chosen")
 assert(frames.TotemrufBar == nil or true)
 for i = 1, 400 do Tick() end -- idle rows fade without errors
 -- bar theme: an open row fades and closes after a few idle seconds
@@ -713,11 +915,20 @@ SlashCmdList.TOTEMRUF("") -- options closed and opened again keep the layout
 SlashCmdList.TOTEMRUF("")
 panel.orientationButtons[2].scripts.OnClick(panel.orientationButtons[2])
 assert(barFrame.attrs["full-height"] > barFrame.attrs["full-width"], "vertical one-row bar")
-assert(panel.rowSideButtons[1]:GetAlpha() < 1, "no row side for the one-row bar")
+assert(not panel.rowSideButtons.block.shown, "no row side for the one-row bar")
 panel.orientationButtons[1].scripts.OnClick(panel.orientationButtons[1])
 assert(barFrame.attrs["full-width"] == pagedWidth, "fixed width")
+panel.layoutButtons[3].scripts.OnClick(panel.layoutButtons[3])
+assert(ns.db.barLayout == "compact" and barFrame.attrs.pager == nil, "compact layout chosen")
+assert(barFrame.attrs["hover-open"] == true, "compact rows open on hover")
+assert(barFrame.attrs["full-height"] < 2 * 10 + 40 + 14, "compact: no names below the tiles")
+ns.Bar.UpdateTimers()
+ns.TotemRange.Update()
+assert(type(ns.TotemRange.Report()) == "string")
+panel.rangeGray.scripts.OnClick(panel.rangeGray)
 panel.layoutButtons[1].scripts.OnClick(panel.layoutButtons[1])
 assert(ns.db.barLayout == "rows" and barFrame.attrs.pager == nil, "back to tiles with rows")
+assert(barFrame.attrs["hover-open"] == nil)
 -- style "dark" for ring and bar, and back to bronze
 panel.styleButtons[2].scripts.OnClick(panel.styleButtons[2])
 assert(ns.db.style == "dark", "dark style chosen")
@@ -727,8 +938,57 @@ assert(ns.db.plainDark == true, "no border chosen")
 panel.plainDark.checked = false
 panel.plainDark.scripts.OnClick(panel.plainDark)
 assert(ns.db.plainDark == false)
+-- style "night" for ring and bar; the window always wears the night look
+assert(ns.Skin.IsNight() and panel.bg.texture:find("Panel%-Night"), "window in the night look")
+panel.styleButtons[3].scripts.OnClick(panel.styleButtons[3])
+assert(ns.db.style == "night", "night style chosen")
+panel.plainDark.checked = true
+panel.plainDark.scripts.OnClick(panel.plainDark)
+assert(ns.db.plainDark == true, "no border also for night")
+panel.plainDark.checked = false
+panel.plainDark.scripts.OnClick(panel.plainDark)
 panel.styleButtons[1].scripts.OnClick(panel.styleButtons[1])
 assert(ns.db.style == "bronze")
+assert(ns.Skin.IsNight(), "window keeps the night look")
+-- the open looks: every bar layout, every compact place, standing totems
+for look, key in ipairs({ "native", "mist", "frame" }) do
+    panel.styleButtons[look + 3].scripts.OnClick(panel.styleButtons[look + 3])
+    assert(ns.Looks.CurrentPreset(ns.db) == key and panel.styleButtons.value == key, "look " .. key)
+    assert(ns.db.style ~= "bronze" and ns.db.style == ns.db.barStyle)
+    for _, layout in ipairs(panel.layoutButtons) do
+        layout.scripts.OnClick(layout)
+        for _, spot in ipairs(panel.compactPlace) do
+            spot.scripts.OnClick(spot)
+            for _ = 1, 20 do Tick() end
+            ns.Bar.UpdateTimers()
+        end
+    end
+    assert(ns.db.barLayout == "compact" and ns.db.compactPlace == "player")
+    assert(not panel.orientationButtons.block.shown, "no direction at the player frame")
+    assert(ns.Ring.SetEditMode(true) and ns.Bar.IsEditing(), "edit mode at the player frame")
+    assert(ns.Bar.SavePosition(ns.Bar.Offset()) and ns.db.barDockOffset.x == 0)
+    ns.Ring.SetEditMode(false)
+    panel.compactPlace[2].scripts.OnClick(panel.compactPlace[2])
+    assert(ns.Bar.SavePosition(-150, 12) and ns.db.barArcPosition.x == -150, "the arc keeps its own position")
+end
+panel.barStyle[1].scripts.OnClick(panel.barStyle[1])
+assert(ns.db.barStyle == "bronze" and ns.db.style == "native" and ns.Looks.CurrentPreset(ns.db) == nil, "own mix")
+panel.layoutButtons[1].scripts.OnClick(panel.layoutButtons[1])
+-- the ring in every style and view, hovered
+ns.db.theme = "runes"; ns.ApplyTheme()
+for _, button in ipairs(panel.ringStyle) do
+    button.scripts.OnClick(button)
+    for _, view in ipairs({ "element", "totem", "setchoice", "set" }) do
+        ring:SetAttribute("element", "fire"); ring:SetAttribute("set", 1); ring:SetAttribute("view", view)
+        for _ = 1, 15 do Tick() end
+    end
+end
+assert(ns.db.style == "mist")
+ring:SetAttribute("view", "closed"); ring:SetAttribute("set", nil); ring:SetAttribute("element", nil)
+Tick()
+ns.db.theme = "bar"; ns.ApplyTheme()
+panel.styleButtons[1].scripts.OnClick(panel.styleButtons[1])
+assert(ns.db.style == "bronze" and ns.db.barStyle == "bronze" and ns.db.maelstromForm ~= "arc", "back to bronze")
 assert(barFrame.attrs["full-width"] == rowsWidth)
 -- switching to "keep open" shows the row of the active set at once
 local keepSet = ns.Sets.New("Keep")

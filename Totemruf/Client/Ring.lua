@@ -103,9 +103,15 @@ local pips = {}
 local satellites = {}  -- { x, y, spell, name, icon } of the visible utility spells
 local satWidgets = {}
 
---- The active theme definition in the chosen style (bronze / dark).
+--- The active theme definition in the chosen ring style (Looks.STYLES).
 local function Theme()
     return ns.Themes.Styled(ns.Themes.Get(ns.db and ns.db.theme), ns.db and ns.db.style, ns.db and ns.db.plainDark)
+end
+
+--- Icon center of a segment; the open styles move the icons outwards onto
+--- the ring (theme.radius). Hit testing only knows angles, so it still fits.
+local function IconCenter(layout, index)
+    return ns.Geometry.SegmentCenter(layout, index, Theme().radius)
 end
 
 --- Textures and texts of one ring segment (created on first use).
@@ -141,6 +147,10 @@ local function CreateWidget(index)
     w.activeRing = display:CreateTexture(nil, "ARTWORK", nil, 4)
     w.activeRing:SetTexture(ns.Themes.MEDIA .. "ActiveRing")
     w.activeRing:SetBlendMode("ADD")
+    -- open styles: faint arc of the segment ("mist") and the duration arc
+    w.segment = display:CreateTexture(nil, "BORDER", nil, 2)
+    w.segment:SetAllPoints()
+    w.arc = ns.Skin.CreateArc(display)
     widgets[index] = w
     return w
 end
@@ -156,6 +166,8 @@ local function HideWidget(w)
     w.hotkey:Hide()
     w.keycap:Hide()
     if w.star then w.star:Hide() end
+    w.segment:Hide()
+    ns.Skin.SetArc(w.arc, nil)
 end
 
 --- Divider line texture `index` between two segments (created on first use).
@@ -218,10 +230,23 @@ local function Place(region, x, y, size)
     if size then region:SetSize(size, size) end
 end
 
---- Draws an element segment (symbol and name).
+--- Draws an element segment: the drawn symbol, or the game icon of a totem
+--- of that element (option "element pictures"), and the name.
 local function DrawElement(w, slot, x, y, theme)
     local tx = theme.textures
-    if theme.iconMode == "symbol" then
+    if ns.Settings.ElementIcons(ns.db.elementIcons, "ring", ns.db.style) == "spell" then
+        local element = ns.Elements.Get(slot.key)
+        Place(w.round, x, y + 6, ROUND_ICON)
+        w.round:SetTexture(ns.ResolveIcon(element.iconSpell))
+        w.round:SetDesaturated(false)
+        w.round:SetAlpha(1)
+        w.round:Show()
+        Place(w.frame, x, y + 6, ICON_FRAME)
+        w.frame:SetTexture(tx.iconRing)
+        w.frame:SetAlpha(1)
+        w.frame:Show()
+        w.label:SetPoint("TOP", w.frame, "BOTTOM", 0, 6)
+    elseif theme.iconMode == "symbol" then
         Place(w.symbol, x, y + 6, SYMBOL)
         w.symbol:SetTexture(tx.symbols[slot.key])
         w.symbol:Show()
@@ -334,6 +359,75 @@ local function DrawTotem(w, slot, x, y, theme)
     end
 end
 
+--- Open styles: any slot of any view as a round icon on the ring, without
+--- a name - the hovered one is named in the center (UpdateCenter).
+local function DrawOpenSlot(w, view, slot, x, y, theme)
+    local icon = slot.icon
+    if view == "element" then
+        if ns.Settings.ElementIcons(ns.db.elementIcons, "ring", ns.db.style) == "symbol" then
+            icon = theme.textures.elementIcons[slot.key]
+        else
+            icon = ns.ResolveIcon(ns.Elements.Get(slot.key).iconSpell)
+        end
+    elseif view == "setchoice" then
+        icon = icon or (ns.Themes.MEDIA .. "Logo-Mask")
+        w.star = w.star or display:CreateTexture(nil, "OVERLAY", nil, 2)
+        w.star:SetTexture(STAR)
+        Place(w.star, x - 18, y + 18, 14)
+        w.star:SetShown(slot.key == ns.charDB.activeSet)
+    end
+    Place(w.frame, x, y, ICON_FRAME)
+    w.frame:SetTexture(theme.textures.iconRing)
+    w.frame:SetAlpha(slot.status == "empty" and 0.6 or 1)
+    w.frame:Show()
+    if slot.status == "empty" or not icon then return end
+    local locked = slot.status ~= "ready"
+    Place(w.round, x, y, ROUND_ICON)
+    w.round:SetTexture(icon)
+    w.round:SetDesaturated(locked)
+    w.round:SetAlpha(locked and 0.5 or 1)
+    w.round:Show()
+    if locked then
+        w.lock:SetTexture(theme.textures.lock)
+        Place(w.lock, x + 14, y - 14, 18)
+        w.lock:Show()
+    end
+end
+
+--- Open styles: hovered element / totem / set in the center, with one line
+--- about it below (what stands there and for how long, or what a click does).
+local function UpdateCenter()
+    if not Theme().open then return end
+    local view, element, _, set = State()
+    local title, line, color = "", "", nil
+    local slot = display.hoverSlot
+    if slot then
+        title = display.hoverText or ""
+        local key = view == "element" and slot.key or slot.element or element
+        local a = view ~= "setchoice" and key and ns.ActiveTotems()[key]
+        local left = a and ns.Timers.Remaining(a.start, a.duration, GetTime())
+        local here = left and (view == "element" or (slot.name and ns.Timers.IsActive({ [key] = a }, key, slot.name)))
+        if here then
+            line = view == "element" and (tostring(a.name) .. "  " .. ns.Timers.Format(left)) or ns.Timers.Format(left)
+            if ns.TotemRange.IsFar(key) then line, color = line .. " - " .. L.BAR_TOO_FAR, { 1, 0.4, 0.33 } end
+        elseif slot.status == "locked" then
+            line = L.STATUS_LOCKED
+        elseif (view == "totem" or view == "set") and slot.status == "ready" then
+            line = header:GetAttribute("holding") and L.RING_RELEASE or L.RING_CLICK
+        end
+    elseif display.hoverText then
+        title = display.hoverText -- utility spell beside the ring
+    elseif view == "totem" then
+        local e = ns.Elements.Get(element)
+        title = e and L[e.labelKey] or ""
+    elseif view == "set" then
+        title = resolvedSets[set] and resolvedSets[set].name or ""
+    end
+    display.centerText:SetText(title)
+    display.centerLine:SetText(line)
+    display.centerLine:SetTextColor(unpack(color or { 0.95, 0.95, 0.95 }))
+end
+
 --- Layout of the segments currently shown.
 ---@return TotemrufLayout|nil
 function Ring.CurrentLayout()
@@ -369,6 +463,8 @@ function Ring.Refresh()
     display.markWedge:Hide()
     display.plate:Hide()
     display.nameText:SetText("")
+    display.centerLine:SetText("")
+    display.hoverSlot, display.hoverText = nil, nil
     if view ~= "element" and view ~= "totem" and view ~= "setchoice" and view ~= "set" then
         if GameTooltip:GetOwner() == display then GameTooltip:Hide() end
         display.slots = nil
@@ -388,6 +484,8 @@ function Ring.Refresh()
     display.mouse:SetDesaturated(theme.grayLogo and true or false)
     display.mouse:ClearAllPoints()
     display.centerText:ClearAllPoints()
+    display.centerText:SetWidth(theme.open and 124 or 0)
+    display.centerText:SetFont(FONT, theme.open and 16 or 18, "")
     local firstRing = view == "element" or view == "setchoice"
     if firstRing then
         display.mouse:SetSize(66, 66)
@@ -398,10 +496,10 @@ function Ring.Refresh()
         display.mouse:SetPoint("CENTER", 0, 13)
         display.centerText:SetPoint("CENTER", 0, -10)
     end
-    display.mouse:Show()
+    display.mouse:SetShown(not theme.open)
     -- Inside a set: the set's own icon in the center instead of logo and name
     -- (the set choice already shows names and icons).
-    local setInfo = view == "set" and resolvedSets[set]
+    local setInfo = view == "set" and not theme.open and resolvedSets[set]
     if setInfo then
         display.mouse:Hide()
         display.setIcon:SetTexture(setInfo.icon or theme.textures.logoMask)
@@ -414,6 +512,7 @@ function Ring.Refresh()
     end
     for i, element in ipairs(ns.Elements.list) do
         display.gems[i]:SetTexture(theme.textures.gems[element.key])
+        display.gems[i]:SetShown(not theme.open)
     end
     Ring.DrawSatellites(satellites, nil) -- utility spells in every ring
     if firstRing then
@@ -424,13 +523,18 @@ function Ring.Refresh()
         local e = ns.Elements.Get(element)
         display.centerText:SetText(e and L[e.labelKey] or "")
     end
+    if theme.open then
+        display.centerText:ClearAllPoints()
+        display.centerText:SetPoint("BOTTOM", display, "CENTER", 0, -3)
+        UpdateCenter()
+    end
 
     local layout = Ring.CurrentLayout()
     local count = layout and layout.count or 0
 
     for i = 1, MAX do
         local d = dividers[i]
-        if i <= count and count > 1 then
+        if i <= count and count > 1 and not theme.open then
             d = Divider(i)
             local start = math.rad(ns.Geometry.SegmentArc(layout, i))
             local sx, sy = math.sin(start), math.cos(start)
@@ -474,14 +578,24 @@ function Ring.Refresh()
         HideWidget(w)
         local slot = i <= count and slots[i]
         if slot then
-            local x, y = ns.Geometry.SegmentCenter(layout, i)
+            local x, y = IconCenter(layout, i)
             w.label:ClearAllPoints()
+            ns.Skin.IconShape(w.round, theme.soft and "mist" or "round")
+            w.timer:SetFont(FONT, theme.open and 12 or 17, theme.open and "OUTLINE" or "THICKOUTLINE")
+            if theme.segments then
+                local _, _, center = ns.Geometry.SegmentArc(layout, i)
+                w.segment:SetTexture(theme.segments .. count)
+                w.segment:SetRotation(-math.rad(center))
+                w.segment:SetVertexColor(1, 1, 1, 0.4)
+                w.segment:Show()
+            end
             -- key of "field i" (if the player bound one), like Blizzard's action bars
             local key = i <= ns.Keys.FIELDS and GetBindingKey(ns.Keys.FieldAction(i))
             if key then
                 -- always the same corner: top left of the medallion / symbol
                 local first = view == "element" or view == "setchoice"
                 local kx, ky = x + (first and -30 or -24), y + (first and 28 or 22)
+                if theme.open then kx, ky = x + 21, y + 19 end -- top right, like the action bars
                 w.hotkey:SetText(ns.Keys.Short(key))
                 w.hotkey:ClearAllPoints()
                 w.hotkey:SetPoint("CENTER", display, "CENTER", kx, ky)
@@ -489,11 +603,14 @@ function Ring.Refresh()
                 w.keycap:SetPoint("CENTER", display, "CENTER", kx, ky)
                 w.keycap:SetSize(math.max(18, w.hotkey:GetStringWidth() + 10), 15)
                 -- dark style: plain key text without the bronze plate
+                w.keycap:SetTexture(theme.textures.keycap or (ns.Themes.MEDIA .. "KeyCap"))
                 w.keycap:SetShown(not theme.flat)
                 w.hotkey:SetTextColor(unpack(theme.flat and { 0.92, 0.92, 0.92 } or { 1, 0.92, 0.7 }))
                 w.hotkey:Show()
             end
-            if view == "element" then
+            if theme.open then
+                DrawOpenSlot(w, view, slot, x, y, theme)
+            elseif view == "element" then
                 DrawElement(w, slot, x, y, theme)
             elseif view == "setchoice" then
                 DrawSetChoice(w, slot, x, y, theme)
@@ -547,6 +664,7 @@ local function ShowFan(layout, index, slot, hoveredPip)
         local a = math.rad(angle)
         local x, y = math.sin(a) * PIP_RADIUS, math.cos(a) * PIP_RADIUS
         local size = (k == hoveredPip) and PIP + 6 or PIP
+        ns.Skin.IconShape(p.icon, theme.soft and "mist" or "round")
         Place(p.icon, x, y, size * 0.76)
         p.icon:SetTexture(slot.icon)
         p.icon:Show()
@@ -572,6 +690,7 @@ function Ring.DrawSatellites(list, hovered)
             satWidgets[i] = w
         end
         local size = (i == hovered) and SAT_SIZE + 6 or SAT_SIZE
+        ns.Skin.IconShape(w.icon, Theme().soft and "mist" or "round")
         Place(w.icon, s.x, s.y, size * 0.76)
         w.icon:SetTexture(s.icon)
         Place(w.ring, s.x, s.y, size)
@@ -634,9 +753,41 @@ local function HideTotemTimers()
     end
 end
 
+local FAR_GLOW = { 0.55, 0.55, 0.55 } -- standing totem out of reach (Client/Range.lua)
+
+--- Open styles: an arc in the element color around every standing totem and
+--- a small time at its lower edge; grey while it is out of reach.
+local function UpdateOpenTimers(view, layout, slots, active, now)
+    HideArcs()
+    local _, ringElement = State()
+    for i, w in ipairs(widgets) do
+        local slot = layout and slots[i]
+        local key = slot and view ~= "setchoice" and ((view == "element" and slot.key) or slot.element or ringElement)
+        local a = key and active[key]
+        local left = a and (view == "element" or (slot.name and ns.Timers.IsActive(active, key, slot.name)))
+            and ns.Timers.Remaining(a.start, a.duration, now)
+        if left then
+            local far = ns.TotemRange.IsFar(key)
+            local x, y = IconCenter(layout, i)
+            Place(w.arc, x, y, ICON_FRAME)
+            ns.Skin.SetArc(w.arc, far and FAR_GLOW or ns.Elements.Get(key).glow, a.start, a.duration)
+            w.round:SetDesaturated(far and true or false)
+            Place(w.timer, x, y - 15)
+            w.timer:SetText(ns.Timers.Format(left))
+            w.timer:SetTextColor(1, far and 0.4 or 1, far and 0.33 or 1)
+            w.timer:Show()
+        else
+            ns.Skin.SetArc(w.arc, nil)
+            w.timer:Hide()
+            if slot then w.round:SetDesaturated(slot.status ~= "ready") end
+        end
+    end
+    UpdateCenter()
+end
+
 --- Remaining time of the standing totems: arcs in the element ring, the
 --- number on the dimmed icon and the active ring in the totem ring (option
---- "show totem duration").
+--- "show totem duration"); grey while the player is out of the totem's reach.
 function Ring.UpdateTimers()
     if not display or not display:IsShown() then return end
     local view = display.view
@@ -644,15 +795,17 @@ function Ring.UpdateTimers()
     local slots = display.slots or {}
     local active = (ns.db.showTimers and layout) and ns.ActiveTotems() or {}
     local now = GetTime()
+    if Theme().open then return UpdateOpenTimers(view, layout, slots, active, now) end
     if view == "element" and layout then
         HideTotemTimers()
         for i, element in ipairs(ns.Elements.list) do
             local a = active[element.key]
             local left = a and ns.Timers.Remaining(a.start, a.duration, now)
             local w, slot = widgets[i], slots[i]
+            local glow = ns.TotemRange.IsFar(element.key) and FAR_GLOW or element.glow
             if w and slot then
                 if left then
-                    w.label:SetText(slot.label .. "  |cff" .. Hex(element.glow) .. ns.Timers.Format(left) .. "|r")
+                    w.label:SetText(slot.label .. "  |cff" .. Hex(glow) .. ns.Timers.Format(left) .. "|r")
                 else
                     w.label:SetText(slot.label)
                 end
@@ -660,7 +813,7 @@ function Ring.UpdateTimers()
             local dots = ArcDotsFor(i)
             if left then
                 local _, _, center = ns.Geometry.SegmentArc(layout, i)
-                local g = element.glow
+                local g = glow
                 for k, d in ipairs(ns.Timers.ArcDots(center, layout.step - 12, ARC_DOTS, left / a.duration)) do
                     local t = dots[k]
                     local r = math.rad(d.angle)
@@ -691,7 +844,7 @@ function Ring.UpdateTimers()
                 and ns.Timers.Remaining(a.start, a.duration, now)
             if left then
                 local x, y = ns.Geometry.SegmentCenter(layout, i)
-                local g = element.glow
+                local g = ns.TotemRange.IsFar(key) and FAR_GLOW or element.glow
                 Place(w.activeRing, x, y, ICON_FRAME + 14)
                 w.activeRing:SetVertexColor(g[1], g[2], g[3], 1)
                 w.activeRing:Show()
@@ -759,6 +912,11 @@ local function OnUpdate(self, elapsed)
         ShowSpellTooltip(satellites[sat].spellID)
         HideFan()
         self.hoverWedge:Hide()
+        if Theme().open then
+            self.hoverSlot, self.hoverText = nil, satellites[sat].name
+            UpdateCenter()
+            return
+        end
         self.nameText:SetText(satellites[sat].name)
         self.plate:SetWidth(math.max(140, self.nameText:GetStringWidth() + 60))
         self.plate:Show()
@@ -766,7 +924,15 @@ local function OnUpdate(self, elapsed)
     end
     local slot = index and slots[index]
     if slot then
-        ShowWedge(self.hoverWedge, index, layout, Theme().colors.highlight)
+        local theme = Theme()
+        local lit = theme.colors.highlight
+        if theme.open and self.view ~= "setchoice" then
+            -- the open styles light the part in the color of its element
+            local _, ringElement = State()
+            local e = ns.Elements.Get(self.view == "element" and slot.key or slot.element or ringElement)
+            lit = e and e.glow or lit
+        end
+        ShowWedge(self.hoverWedge, index, layout, lit)
         if self.view == "totem" and ns.db.showRanks then ShowFan(layout, index, slot, pip) end
         local text = slot.name or slot.label or ""
         if pip and slot.ranks and slot.ranks[pip] then
@@ -774,10 +940,15 @@ local function OnUpdate(self, elapsed)
         elseif slot.rankLabel and self.view == "totem" then
             text = text .. " (" .. L.RANK .. " " .. slot.rankLabel .. ")"
         end
-        if slot.status == "locked" then text = text .. " – " .. L.STATUS_LOCKED end
+        if slot.status == "locked" and not theme.open then text = text .. " – " .. L.STATUS_LOCKED end
         if slot.status == "empty" then text = L.STATUS_EMPTY end
         local rank = pip and slot.ranks and slot.ranks[pip]
         ShowSpellTooltip((rank and rank.spellID) or slot.spellID)
+        if theme.open then
+            self.hoverSlot, self.hoverText = slot, text
+            UpdateCenter()
+            return
+        end
         self.nameText:SetText(text)
         self.plate:SetWidth(math.max(140, self.nameText:GetStringWidth() + 60))
         self.plate:Show()
@@ -787,6 +958,8 @@ local function OnUpdate(self, elapsed)
         self.hoverWedge:Hide()
         self.nameText:SetText("")
         self.plate:Hide()
+        self.hoverSlot, self.hoverText = nil, nil
+        UpdateCenter()
     end
 end
 
@@ -922,6 +1095,12 @@ function Ring.Create()
     display.centerText:SetFont(FONT, 18, "")
     display.centerText:SetShadowOffset(1, -1)
     display.centerText:SetPoint("CENTER")
+    -- open styles: one line about the hovered totem below its name
+    display.centerLine = display:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    display.centerLine:SetFont(FONT, 12, "")
+    display.centerLine:SetShadowOffset(1, -1)
+    display.centerLine:SetWidth(124)
+    display.centerLine:SetPoint("TOP", display, "CENTER", 0, -6)
     display.plate = display:CreateTexture(nil, "ARTWORK")
     display.plate:SetSize(180, 45)
     display.plate:SetPoint("TOP", display, "BOTTOM", 0, 6)
@@ -1245,7 +1424,7 @@ function Ring.ApplyPosition(db)
             -- SetPoint offsets are in the frame's own scaled units.
             frame:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
         end
-        ns.Bar.ApplyPosition(scale, x, y)
+        ns.Bar.ApplyPosition(x, y)
     end)
 end
 
@@ -1331,14 +1510,6 @@ local function CreateDashes()
     Side("DashV", thickness, len, 0, 1, 0, len / 16):SetPoint("RIGHT", display, "LEFT", -margin, 0)
     Side("DashV", thickness, len, 0, 1, 0, len / 16):SetPoint("LEFT", display, "RIGHT", margin, 0)
     return dashes
-end
-
---- Moves only the display (edit mode preview); the secure ring follows on lock.
-function Ring.PlaceDisplay(scale, x, y)
-    if mode == "bar" then return ns.Bar.ApplyPosition(scale, x, y) end
-    display:SetScale(scale)
-    display:ClearAllPoints()
-    display:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
 end
 
 --- Offset of the display center from the screen center, in UIParent units.

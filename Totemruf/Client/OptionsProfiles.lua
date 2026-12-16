@@ -9,8 +9,8 @@ ns.OptionsProfiles = OptionsProfiles
 
 local L = ns.L
 local MEDIA = ns.Themes.MEDIA
+local Skin = ns.Skin
 local FONT = "Fonts\\FRIZQT__.TTF"
-local LIST_SELECTED = MEDIA .. "ListSelected"
 
 local page
 -- Layout (page coordinates): list left, action grid right, share below.
@@ -35,10 +35,10 @@ local function Field(frame)
     local border = frame:CreateTexture(nil, "BACKGROUND", nil, -1)
     border:SetPoint("TOPLEFT", -1, 1)
     border:SetPoint("BOTTOMRIGHT", 1, -1)
-    border:SetColorTexture(0.55, 0.42, 0.22, 0.9)
+    Skin.Color(border, { 0.55, 0.42, 0.22, 0.9 }, { 0.30, 0.27, 0.24, 1 })
     local bg = frame:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.05, 0.04, 0.03, 0.85)
+    Skin.Color(bg, { 0.05, 0.04, 0.03, 0.85 }, { 0.035, 0.05, 0.085, 0.9 })
 end
 
 -- Edit box that only takes the keyboard while it has focus (never blocks
@@ -48,7 +48,7 @@ local function EditBox(parent, multiLine)
     e:SetAutoFocus(false)
     e:SetMultiLine(multiLine and true or false)
     e:SetFont(FONT, multiLine and 11 or 14, "")
-    e:SetTextColor(0.95, 0.88, 0.70)
+    e:SetTextColor(unpack(ns.Options.TEXT))
     e:SetTextInsets(6, 6, 4, 4)
     e:SetScript("OnEscapePressed", e.ClearFocus)
     if not multiLine then e:SetScript("OnEnterPressed", e.ClearFocus) end
@@ -95,10 +95,10 @@ local function ListButton(i)
     b:SetPoint("TOPLEFT", 30, LIST_TOP - (i - 1) * ROW_STEP)
     Field(b)
     b.glow = b:CreateTexture(nil, "ARTWORK", nil, 1)
-    b.glow:SetTexture(LIST_SELECTED)
+    Skin.Set(b.glow, "SetTexture", "ListSelected")
     b.glow:SetAllPoints()
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetTexture(LIST_SELECTED)
+    Skin.Set(hl, "SetTexture", "ListSelected")
     hl:SetAllPoints()
     hl:SetAlpha(0.4)
     b.text = Text(b, 14)
@@ -118,7 +118,7 @@ end
 --- Preview line of the import field (profile name, sets, design or the error).
 local function UpdatePreview()
     local text = page.share:GetText() or ""
-    page.preview:SetTextColor(0.72, 0.67, 0.57)
+    page.preview:SetTextColor(unpack(ns.Options.MUTED))
     if text:match("^%s*$") then
         page.preview:SetText(L.PROFILE_PASTE_HINT)
         page.import:SetAlpha(0.5)
@@ -147,7 +147,7 @@ function OptionsProfiles.CreatePage(p)
     local Section = ns.Options.Section
 
     -- Profiles (left: list, right: actions in a grid of equal buttons)
-    Section(page, 14, -56, L.PROFILE_SECTION, WIDTH - 28, L.INFO_PROFILES)
+    Section(page, 14, -56, L.PROFILE_SECTION, WIDTH - 28, L.NOTE_PROFILES)
     page.active = Text(page, 13, ns.Options.MUTED)
     page.active:SetPoint("TOPLEFT", 32, -100)
 
@@ -196,7 +196,7 @@ function OptionsProfiles.CreatePage(p)
     desc:SetText(L.PROFILE_RECOMMENDED_DESC)
 
     -- Share (export / import): text field left, buttons right
-    Section(page, 14, SHARE_Y, L.PROFILE_SHARE, WIDTH - 28, L.INFO_SHARE)
+    Section(page, 14, SHARE_Y, L.PROFILE_SHARE, WIDTH - 28, L.NOTE_SHARE)
     local boxTop, boxW, boxH = SHARE_Y - 44, WIDTH - 60 - BUTTON_W - GAP, 96
     local scroll = CreateFrame("ScrollFrame", nil, page)
     scroll:SetPoint("TOPLEFT", 30, boxTop)

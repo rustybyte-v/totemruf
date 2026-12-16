@@ -63,7 +63,7 @@ local function RunSuite(name)
     end
 end
 
-for _, name in ipairs({ "test_geometry", "test_selection", "test_settings", "test_themes", "test_secure", "test_catalog", "test_timers", "test_sets", "test_keys", "test_codec", "test_profiles" }) do
+for _, name in ipairs({ "test_geometry", "test_selection", "test_settings", "test_themes", "test_secure", "test_catalog", "test_timers", "test_sets", "test_keys", "test_codec", "test_profiles", "test_range", "test_combat", "test_looks" }) do
     RunSuite(name)
 end
 

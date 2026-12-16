@@ -2,7 +2,7 @@
 -- Two pages of the settings window:
 --   "Sets"          set list (left) and set editor (right): icon, name,
 --                   totems, behavior, "active in"; automatic switching.
---   "Key bindings"  every Totemruf binding in one place, with key capture.
+--   "Keys"          every Totemruf binding in one place, with key capture.
 --
 -- Key capture listens to the keyboard only while a field waits for a key, so
 -- movement keys are never blocked. Totemruf never assigns keys on its own.
@@ -13,10 +13,9 @@ ns.OptionsSets = OptionsSets
 
 local L = ns.L
 local MEDIA = ns.Themes.MEDIA
+local Skin = ns.Skin
 -- Selected state: gold plate for plate buttons, gold outline for list entries
 -- and fields (hover: the same outline, fainter).
-local PLATE_SELECTED = MEDIA .. "PlateSelected"
-local LIST_SELECTED = MEDIA .. "ListSelected"
 
 local setsPage, keysPage
 local selected = 1
@@ -34,7 +33,7 @@ local function Sets() return ns.charDB.sets end
 --- Gold selection glow: "plate" for plate buttons, "list" for list entries.
 local function SelectGlow(button, kind)
     local g = button:CreateTexture(nil, "ARTWORK", nil, 1)
-    g:SetTexture(kind == "plate" and PLATE_SELECTED or LIST_SELECTED)
+    Skin.Set(g, "SetTexture", kind == "plate" and "PlateSelected" or "ListSelected")
     g:SetAllPoints()
     g:Hide()
     button.glow = g
@@ -47,15 +46,15 @@ local function Field(frame, r, g, b, a, br, bg, bb)
     local border = frame:CreateTexture(nil, "BACKGROUND", nil, -1)
     border:SetPoint("TOPLEFT", -1, 1)
     border:SetPoint("BOTTOMRIGHT", 1, -1)
-    border:SetColorTexture(br, bg, bb, 1)
+    Skin.Color(border, { br, bg, bb, 1 }, { 0.30, 0.27, 0.24, 1 })
     local back = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
     back:SetAllPoints()
-    back:SetColorTexture(r, g, b, a)
+    Skin.Color(back, { r, g, b, a }, { 0.035, 0.05, 0.085, a })
 end
 
 --- Faint gold outline while the mouse is over a button.
 local function Hover(button)
-    button:SetHighlightTexture(LIST_SELECTED)
+    Skin.Set(button, "SetHighlightTexture", "ListSelected")
     button:GetHighlightTexture():SetAlpha(0.45)
 end
 
@@ -68,7 +67,7 @@ local function RoundIcon(parent, size)
     ns.RoundIcon(icon)
     local ring = parent:CreateTexture(nil, "OVERLAY")
     ring:SetSize(size, size)
-    ring:SetTexture(MEDIA .. "IconRing")
+    Skin.Set(ring, "SetTexture", "IconRing")
     ring:SetPoint("CENTER", icon, "CENTER")
     return icon, ring
 end
@@ -138,7 +137,7 @@ local function KeyField(parent, width)
     b:SetSize(width, 28)
     Field(b, 0.07, 0.06, 0.05, 1, 0.55, 0.45, 0.30)
     Hover(b)
-    b.text = Text(b, 13, { 1, 0.94, 0.8 })
+    b.text = Text(b, 13, ns.Options.TEXT)
     b.text:SetPoint("CENTER")
     b.text:SetWidth(width - 8)
     b.text:SetWordWrap(false)
@@ -261,7 +260,7 @@ local function ShowChoices(index, elementKey, anchor)
             -- every filter has a frame in its element color; the chosen one is gold
             f.frame = f:CreateTexture(nil, "BORDER")
             f.frame:SetAllPoints()
-            f.frame:SetTexture(LIST_SELECTED)
+            Skin.Set(f.frame, "SetTexture", "ListSelected")
             f.frame:SetVertexColor(element.glow[1], element.glow[2], element.glow[3], 1)
             f.frame:SetAlpha(0.55)
             SelectGlow(f, "list")
@@ -301,7 +300,7 @@ local function ShowChoices(index, elementKey, anchor)
         e.icon:SetTexture(choice.icon)
         e.icon:SetDesaturated(choice.locked and true or false)
         e.text:SetText(choice.label)
-        if choice.locked then e.text:SetTextColor(0.6, 0.6, 0.6) else e.text:SetTextColor(0.95, 0.88, 0.7) end
+        if choice.locked then e.text:SetTextColor(0.6, 0.6, 0.6) else e.text:SetTextColor(unpack(ns.Options.TEXT)) end
         e:SetScript("OnClick", function()
             if index and set.list[index] then
                 set.list[index].key, set.list[index].rank = choice.key, choice.rank
@@ -331,7 +330,7 @@ local function ListButton(i)
     b:SetPoint("TOPLEFT", 22, -66 - (i - 1) * 50)
     local bg = b:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.09, 0.08, 0.06, 0.9)
+    Skin.Color(bg, { 0.09, 0.08, 0.06, 0.9 }, { 0.07, 0.09, 0.14, 0.92 })
     Hover(b)
     b.setIcon = b:CreateTexture(nil, "ARTWORK")
     b.setIcon:SetSize(34, 34)
@@ -342,7 +341,7 @@ local function ListButton(i)
     b.name:SetWidth(104)
     b.name:SetJustifyH("LEFT")
     b.name:SetWordWrap(false)
-    b.key = Text(b, 11, { 0.8, 0.75, 0.62 })
+    b.key = Text(b, 11, ns.Options.MUTED)
     b.key:SetPoint("TOPRIGHT", -30, -7)
     -- star: the active set (key "active set"); click to make this one active
     b.star = CreateFrame("Button", nil, b)
@@ -407,8 +406,8 @@ local function TotemRow(editor, k)
     b.call = CreateFrame("CheckButton", nil, b)
     b.call:SetSize(22, 22)
     b.call:SetPoint("LEFT", 296, 0)
-    b.call:SetNormalTexture(MEDIA .. "CheckBox")
-    b.call:SetCheckedTexture(MEDIA .. "CheckMarkThin")
+    Skin.Set(b.call, "SetNormalTexture", "CheckBox")
+    Skin.Set(b.call, "SetCheckedTexture", "CheckMarkThin")
     b.call:SetScript("OnClick", function(self)
         local set = Sets()[selected]
         if set then
@@ -448,7 +447,7 @@ end
 function OptionsSets.CreateSetsPage(page)
     setsPage = page
 
-    page.empty = Text(page, 14, { 0.7, 0.66, 0.58 })
+    page.empty = Text(page, 14, ns.Options.MUTED)
     page.empty:SetPoint("TOPLEFT", 30, -76)
     page.empty:SetText(L.SETS_EMPTY_LIST)
 
@@ -532,7 +531,7 @@ function OptionsSets.CreateSetsPage(page)
     lower:SetSize(EDITOR_WIDTH, 220)
     lower:SetPoint("TOPLEFT", 0, -306)
     editor.lower = lower
-    ns.Options.Section(lower, -10, 0, L.SECTION_BEHAVIOR, EDITOR_WIDTH + 14, L.INFO_SETS_BEHAVIOR)
+    ns.Options.Section(lower, -10, 0, L.SETS_BEHAVIOR_TITLE, EDITOR_WIDTH + 14)
     editor.behaviors = {}
     local behaviorSpecs = {
         -- name, full explanation (tooltip), short explanation (below the buttons)
@@ -556,13 +555,13 @@ function OptionsSets.CreateSetsPage(page)
         editor.behaviors[i] = b
     end
     -- What the chosen behavior does, in one to three lines.
-    editor.behaviorText = Text(lower, 12, { 0.85, 0.80, 0.68 })
+    editor.behaviorText = Text(lower, 12, ns.Options.MUTED)
     -- own block for the explanation (up to three lines)
     editor.behaviorText:SetPoint("TOPLEFT", 6, -78)
     editor.behaviorText:SetWidth(EDITOR_WIDTH - 12)
     editor.behaviorText:SetJustifyH("LEFT")
 
-    -- (keys of single sets live in the tab Key bindings -> Advanced)
+    -- (keys of single sets live in the tab Keys -> Advanced)
     editor.delete = PlateButton(editor, 140, 32, L.SETS_DELETE, function()
         local active = ns.charDB.activeSet
         if active == selected then
@@ -580,7 +579,7 @@ function OptionsSets.CreateSetsPage(page)
     editor.delete.text:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
 
     -- automatically active in these situations
-    ns.Options.Section(lower, -10, -146, L.SETS_AUTO_TITLE, EDITOR_WIDTH + 14, L.SETS_AUTO_DESC)
+    ns.Options.Section(lower, -10, -146, L.SETS_AUTO_TITLE, EDITOR_WIDTH + 14)
     editor.auto = {}
     local situationLabels = { world = L.SIT_WORLD, dungeon = L.SIT_DUNGEON, raid = L.SIT_RAID, pvp = L.SIT_PVP }
     local x = 4
@@ -588,8 +587,8 @@ function OptionsSets.CreateSetsPage(page)
         local c = CreateFrame("CheckButton", nil, lower)
         c:SetSize(22, 22)
         c:SetPoint("TOPLEFT", x, -188)
-        c:SetNormalTexture(MEDIA .. "CheckBox")
-        c:SetCheckedTexture(MEDIA .. "CheckMarkThin")
+        Skin.Set(c, "SetNormalTexture", "CheckBox")
+        Skin.Set(c, "SetCheckedTexture", "CheckMarkThin")
         c:SetScript("OnClick", function(self)
             local set = Sets()[selected]
             if set then
@@ -614,16 +613,14 @@ function OptionsSets.CreateSetsPage(page)
     page.autoSwitch = CreateFrame("CheckButton", nil, page)
     page.autoSwitch:SetSize(24, 24)
     page.autoSwitch:SetPoint("TOPLEFT", 24, -436)
-    page.autoSwitch:SetNormalTexture(MEDIA .. "CheckBox")
-    page.autoSwitch:SetCheckedTexture(MEDIA .. "CheckMarkThin")
+    Skin.Set(page.autoSwitch, "SetNormalTexture", "CheckBox")
+    Skin.Set(page.autoSwitch, "SetCheckedTexture", "CheckMarkThin")
     page.autoSwitch:SetScript("OnClick", function(self)
         ns.charDB.autoSwitch = self:GetChecked() and true or false
         if ns.charDB.autoSwitch then ns.ApplySituation(true) end
         OptionsSets.RefreshSets()
     end)
     Tip(page.autoSwitch, L.SETS_AUTO_SWITCH, L.SETS_AUTO_SWITCH_DESC)
-    local setsInfo = ns.Options.Info(page, L.TAB_SETS, L.INFO_SETS)
-    setsInfo:SetPoint("LEFT", page.autoSwitch, "LEFT", 190, 0)
 
     -- "in sequence": pause after which it starts over at the first totem
     -- (shown below the behavior buttons while "in sequence" is chosen)
@@ -646,8 +643,8 @@ function OptionsSets.CreateSetsPage(page)
     if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
     local track = slider:CreateTexture(nil, "BACKGROUND")
     track:SetAllPoints()
-    track:SetTexture(MEDIA .. "SliderTrack")
-    slider:SetThumbTexture(MEDIA .. "SliderThumb")
+    Skin.Set(track, "SetTexture", "SliderTrack")
+    Skin.Set(slider, "SetThumbTexture", "SliderThumb")
     slider:GetThumbTexture():SetSize(20, 20)
     slider:SetScript("OnValueChanged", function(_, value)
         local seconds = ns.Sets.ClampReset(math.floor(value / 5 + 0.5) * 5)
@@ -662,11 +659,18 @@ function OptionsSets.CreateSetsPage(page)
     local autoText = Text(page, 13)
     autoText:SetPoint("LEFT", page.autoSwitch, "RIGHT", 6, 0)
     autoText:SetText(L.SETS_AUTO_SWITCH)
+    local autoNote = Text(page, 11, ns.Options.MUTED)
+    autoNote:SetPoint("TOPLEFT", autoText, "BOTTOMLEFT", 0, -4)
+    autoNote:SetWidth(200)
+    autoNote:SetJustifyH("LEFT")
+    autoNote:SetText(L.SETS_AUTO_SWITCH_NOTE)
 
-    local hint = Text(page, 11, { 0.75, 0.70, 0.60 })
+    local hint = Text(page, 11, ns.Options.MUTED)
     hint:SetPoint("BOTTOM", 0, 14)
     hint:SetWidth(660)
     hint:SetText(L.SETS_HINT)
+    page.hint = hint
+    page.baseHeight = page:GetHeight()
 
     page:SetScript("OnHide", function()
         CloseDropdown()
@@ -744,7 +748,7 @@ function OptionsSets.RefreshSets()
             local text = slot.name
             if entry.rank and slot.rankLabel then text = text .. " (" .. L.RANK .. " " .. slot.rankLabel .. ")" end
             b.totem:SetText(text)
-            if slot.status == "ready" then b.totem:SetTextColor(0.95, 0.88, 0.7) else b.totem:SetTextColor(0.6, 0.6, 0.6) end
+            if slot.status == "ready" then b.totem:SetTextColor(unpack(ns.Options.TEXT)) else b.totem:SetTextColor(0.6, 0.6, 0.6) end
             b.call:SetShown(isCall)
             b.call:SetChecked(entry.call and true or false)
             b.up:SetEnabled(k > 1)
@@ -762,6 +766,12 @@ function OptionsSets.RefreshSets()
     editor.add:SetShown(not full)
     editor.add:ClearAllPoints()
     editor.add:SetPoint("TOPLEFT", 74, -36 - #set.list * ROW_STEP)
+    -- long sets: the hint follows the lower block and the page scrolls
+    local bottom = 62 + 36 + #set.list * ROW_STEP + (full and 14 or 50) + 206
+    setsPage.hint:ClearAllPoints()
+    setsPage.hint:SetPoint("TOP", setsPage, "TOPLEFT", ns.Options.WIDTH / 2, -bottom - 6)
+    setsPage:SetHeight(math.max(setsPage.baseHeight or 0, bottom + 34))
+    ns.Options.UpdateScroll(setsPage)
 
     editor.resetRow:SetShown(set.behavior == "sequence")
     for _, b in ipairs(editor.behaviors) do
@@ -822,17 +832,15 @@ local function KeyRow(i)
     return row
 end
 
---- Tab "Key bindings".
+--- Tab "Keys".
 function OptionsSets.CreateKeysPage(page)
     keysPage = page
     local function Header(x, text)
-        local fs = Text(page, 13, { 0.8, 0.75, 0.62 })
+        local fs = Text(page, 13, ns.Options.TEXT)
         fs:SetPoint("TOPLEFT", x, -68)
         fs:SetText(text)
     end
     Header(30, L.KEYS_ACTION)
-    local keysInfo = ns.Options.Info(page, L.TAB_KEYS, L.INFO_KEYS)
-    keysInfo:SetPoint("TOPLEFT", 660, -66)
     -- folded groups: field keys 1-8 and the keys of the single sets (one open at a time)
     page.fieldsFold = ns.Options.PlateButton(page, 340, 30, "", function()
         page.showFields = not page.showFields
@@ -848,7 +856,7 @@ function OptionsSets.CreateKeysPage(page)
     page.advanced.text:SetFont("Fonts\\FRIZQT__.TTF", 13, "")
     Header(290, L.KEYS_KEY1)
     Header(444, L.KEYS_KEY2)
-    local hint = Text(page, 11, { 0.75, 0.70, 0.60 })
+    local hint = Text(page, 11, ns.Options.MUTED)
     hint:SetPoint("BOTTOM", 0, 14)
     hint:SetWidth(660)
     hint:SetText(L.KEYS_HINT)

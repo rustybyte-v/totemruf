@@ -2,6 +2,9 @@
 /mockup/
 /screenshots/
 
+# Texts and images for the CurseForge project page
+/CurseForge/
+
 # Logo sources: only the exported PNGs are needed (tools/generate_media.py)
 /logo/*
 !/logo/PNG/

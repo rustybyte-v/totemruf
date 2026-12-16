@@ -10,6 +10,7 @@ ns.IconPicker = IconPicker
 
 local L = ns.L
 local MEDIA = ns.Themes.MEDIA
+local Skin = ns.Skin
 local COLS, ROWS, CELL = 6, 7, 40
 local WIDTH, HEIGHT = 36 + COLS * CELL, 114 + ROWS * CELL
 
@@ -132,11 +133,11 @@ local function Create(parent)
             cell.auto:SetPoint("BOTTOM", 0, 1)
             cell.auto:SetText(L.ICON_AUTO_SHORT)
             cell.glow = cell:CreateTexture(nil, "OVERLAY")
-            cell.glow:SetTexture(MEDIA .. "ListSelected")
+            Skin.Set(cell.glow, "SetTexture", "ListSelected")
             cell.glow:SetPoint("TOPLEFT", -3, 3)
             cell.glow:SetPoint("BOTTOMRIGHT", 3, -3)
             local hl = cell:CreateTexture(nil, "HIGHLIGHT")
-            hl:SetTexture(MEDIA .. "ListSelected")
+            Skin.Set(hl, "SetTexture", "ListSelected")
             hl:SetPoint("TOPLEFT", -3, 3)
             hl:SetPoint("BOTTOMRIGHT", 3, -3)
             hl:SetAlpha(0.5)

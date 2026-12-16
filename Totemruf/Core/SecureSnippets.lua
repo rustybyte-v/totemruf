@@ -628,7 +628,7 @@ return nil, true
 --- (bar attribute "gesture"), hovering a tile opens its totem row.
 Snippets.BAR_TILE_ENTER = [=[
 local bar = self:GetFrameRef("bar")
-if not bar:GetAttribute("gesture") or bar:GetAttribute("pager") then return end
+if not (bar:GetAttribute("gesture") or bar:GetAttribute("hover-open")) or bar:GetAttribute("pager") then return end
 local key = self:GetAttribute("group")
 if not key or bar:GetAttribute("open") == key then return end
 for i = 1, 6 do

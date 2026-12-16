@@ -91,16 +91,43 @@ local function Merge(base, overrides)
     return merged
 end
 
---- The theme in a style: "bronze" (the definition itself) or "dark" (its
+--- The theme in a style: "bronze" (the definition itself), "dark" (its
 --- `dark` overrides merged in: flat, black and grey, to match flat action
---- bar addons). With `plain` the dark style also hides its grey borders
---- (`darkPlain` overrides). `flat`, `plain` and `grayLogo` tell ring and
---- bar how to draw frames, key labels and the logo.
+--- bar addons) or "night" (`night` overrides: night blue, thin gold lines).
+--- With `plain` the dark style also hides its grey borders (`darkPlain`
+--- overrides), the night style its gold lines (`nightPlain`).
+--- The open styles "native" (dark game interface) and "mist" (no frames)
+--- merge the overrides of the same name; `open` tells the ring to drop disc,
+--- dividers, gems and logo and to name the hovered totem in the center.
+--- `flat`, `plain`, `night` and `grayLogo` tell ring and bar how
+--- to draw frames, key labels and the logo.
 ---@param def table theme definition
----@param style string|nil "bronze" | "dark"
+---@param style string|nil one of Looks.STYLES
 ---@param plain boolean|nil dark style without visible borders
 ---@return table
 function Themes.Styled(def, style, plain)
+    if ns.Looks.IsOpen(style) and def[style] then
+        local key = def.key .. ":" .. style
+        if not styled[key] then
+            local merged = Merge(def, def[style])
+            merged.open, merged.flat, merged.plain = true, true, false
+            merged.native, merged.mist = nil, nil
+            styled[key] = merged
+        end
+        return styled[key]
+    end
+    if style == "night" and def.night then
+        local key = def.key .. (plain and ":nightplain" or ":night")
+        if not styled[key] then
+            local merged = Merge(def, def.night)
+            if plain then merged = Merge(merged, def.nightPlain) end
+            merged.night = true
+            merged.plain = plain and true or false
+            merged.dark, merged.darkPlain, merged.nightPlain = nil, nil, nil
+            styled[key] = merged
+        end
+        return styled[key]
+    end
     if style ~= "dark" or not def.dark then return def end
     local key = def.key .. (plain and ":darkplain" or ":dark")
     if styled[key] then return styled[key] end
@@ -128,11 +155,19 @@ local RING_TEXTURES = {
         fire = MEDIA .. "Gem-fire",
     },
     rune = MEDIA .. "Rune",
+    keycap = MEDIA .. "KeyCap",
     symbols = {
         earth = MEDIA .. "Symbol-earth",
         water = MEDIA .. "Symbol-water",
         air = MEDIA .. "Symbol-air",
         fire = MEDIA .. "Symbol-fire",
+    },
+    -- the same symbols painted on a ground, cut out by masks like spell icons
+    elementIcons = {
+        earth = MEDIA .. "Element-earth",
+        water = MEDIA .. "Element-water",
+        air = MEDIA .. "Element-air",
+        fire = MEDIA .. "Element-fire",
     },
 }
 
@@ -181,6 +216,61 @@ Themes.Register({
             iconRing = MEDIA .. "IconRing-DarkPlain",
         },
     },
+    -- style "night": night blue disc, thin gold rims and icon rings
+    night = {
+        colors = {
+            ring         = { 0.47, 0.38, 0.27, 1.0 },
+            divider      = { 0.02, 0.03, 0.05, 1.0 },
+            dividerLight = { 0.47, 0.38, 0.27, 0.55 },
+            center       = { 0.07, 0.09, 0.14, 0.95 },
+            segment      = { 0.07, 0.09, 0.14, 0.90 },
+            highlight    = { 1.00, 0.85, 0.55, 0.80 },
+            text         = { 1.00, 0.86, 0.55, 1.0 },
+        },
+        textures = {
+            ring = MEDIA .. "Ring-Night",
+            iconRing = MEDIA .. "IconRing-Night",
+            plate = MEDIA .. "Plate-Night",
+            keycap = MEDIA .. "KeyCap-Night",
+        },
+    },
+    -- night style, option "no border": rims and icon rings without gold
+    nightPlain = {
+        colors = { dividerLight = { 0.10, 0.12, 0.18, 0.7 } },
+        textures = {
+            ring = MEDIA .. "Ring-NightPlain",
+            iconRing = MEDIA .. "IconRing-NightPlain",
+        },
+    },
+    -- style "native": a black ring like the minimap, the icons sit on it like
+    -- minimap buttons; the hovered part of the ring lights up
+    native = {
+        radius = 94, -- distance of the icons from the center
+        colors = {
+            highlight = { 1.00, 0.82, 0.00, 1.00 },
+            text      = { 1.00, 0.82, 0.00, 1.0 },
+        },
+        textures = {
+            ring = MEDIA .. "Ring-Native",
+            iconRing = MEDIA .. "IconRing-Native",
+            wedgePrefix = MEDIA .. "ArcNative",
+        },
+    },
+    -- style "mist": only soft shade, thin arcs and icons with feathered edges
+    mist = {
+        radius = 86,
+        soft = true,
+        segments = MEDIA .. "ArcMist", -- faint arc per segment, always visible
+        colors = {
+            highlight = { 1.00, 0.95, 0.84, 1.00 },
+            text      = { 1.00, 0.95, 0.84, 1.0 },
+        },
+        textures = {
+            ring = MEDIA .. "Ring-Mist",
+            iconRing = MEDIA .. "IconRing-Mist",
+            wedgePrefix = MEDIA .. "ArcMist",
+        },
+    },
 })
 
 -- Bar: element tiles and utility spells in a row, the totems of the chosen
@@ -203,8 +293,6 @@ Themes.Register({
         border    = { 0.80, 0.65, 0.35, 1.0 },
     },
     textures = RING_TEXTURES,
-    -- Representative Blizzard icon per element tile: icon of this spell (rank 1).
-    elementIconSpells = { earth = 8071, fire = 3599, water = 5394, air = 8512 },
     preview = MEDIA .. "Theme-bar",
     -- style "dark": black plate with a thin grey edge, icons with 1 px frames
     dark = {
@@ -218,5 +306,31 @@ Themes.Register({
             iconRing = MEDIA .. "IconRing-Dark",
             plate = MEDIA .. "Plate-Dark",
         },
+    },
+    -- style "night": rounded night blue plate with a gold line (Skin.NightFrame)
+    night = {
+        colors = {
+            text   = { 1.00, 0.86, 0.55, 1.0 },
+            border = { 0.47, 0.38, 0.27, 1.0 },
+        },
+        textures = {
+            iconRing = MEDIA .. "IconRing-Night",
+            plate = MEDIA .. "Plate-Night",
+            keycap = MEDIA .. "KeyCap-Night",
+        },
+    },
+    nightPlain = {
+        colors = { border = { 0.07, 0.09, 0.14, 1.0 } },
+        textures = { iconRing = MEDIA .. "IconRing-NightPlain" },
+    },
+    -- styles "native" and "mist": no plate at all (Client/Bar.lua)
+    native = {
+        colors = { text = { 1.00, 0.82, 0.00, 1.0 } },
+        textures = { iconRing = MEDIA .. "IconRing-Native" },
+    },
+    mist = {
+        soft = true,
+        colors = { text = { 1.00, 0.95, 0.84, 1.0 } },
+        textures = { iconRing = MEDIA .. "IconRing-Mist" },
     },
 })

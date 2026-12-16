@@ -891,6 +891,18 @@ function tests.bar_gesture_hover_tile_then_release_over_totem_casts()
     T.eq(bar:GetAttribute("gesture"), nil)
 end
 
+function tests.bar_compact_hover_opens_row_without_key()
+    local _, _, bar, rows = BarSetup()
+    bar:SetAttribute("hover-open", true)
+    tileEnter(Tile(bar, rows, 1))
+    T.ok(rows[1].shown, "compact: hovering a tile opens its row")
+    T.eq(bar:GetAttribute("open"), "earth")
+    bar:SetAttribute("pager", true)
+    bar:SetAttribute("open", nil); rows[1]:Hide()
+    tileEnter(Tile(bar, rows, 1))
+    T.eq(rows[1].shown, false, "never in the one-row bar")
+end
+
 function tests.bar_gesture_keep_row_and_always_show_stay_open()
     local ring, button, bar, rows, ready = BarSetup()
     bar:SetAttribute("keep-row", true); bar:SetAttribute("persistent", true)

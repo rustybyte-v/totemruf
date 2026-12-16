@@ -4,7 +4,7 @@
 ## Notes-deDE: Totems mit einer Geste: Runenkreis oder Totemleiste, eigene Totem-Sets, Profile.
 ## Author: rustybyte-v
 ## IconTexture: Interface\AddOns\Totemruf\Media\Logo-Compact
-## Version: 1.0.0-beta.4
+## Version: 1.0.0-beta.5
 ## SavedVariables: TotemrufDB
 ## SavedVariablesPerCharacter: TotemrufCharDB
 
@@ -20,10 +20,16 @@ Core\Sets.lua
 Core\Keys.lua
 Core\Codec.lua
 Core\Profiles.lua
+Core\Range.lua
+Core\Combat.lua
+Core\Looks.lua
 Themes\Themes.lua
 
 # Client/ is the game binding (events, frames, spells, bindings).
 Client\SpellBook.lua
+Client\Skin.lua
+Client\Dock.lua
+Client\Range.lua
 Client\Bar.lua
 Client\Ring.lua
 Client\Options.lua
@@ -32,4 +38,6 @@ Client\OptionsSets.lua
 Client\OptionsProfiles.lua
 Client\Minimap.lua
 Client\Effects.lua
+Client\AuraStacks.lua
+Client\Combat.lua
 Client\Init.lua

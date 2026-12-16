@@ -25,13 +25,14 @@ Settings.ACCOUNT_DEFAULTS = {
     position = { x = 0, y = 0 }, -- offset of the ring center from the screen center
     scale = 1.0,
     optionsScale = 1.0, -- size of the settings window
-    optionsFont = "friz", -- font of the settings window (Settings.FONTS)
-    barScale = 1.0, -- extra size of the bar on top of "scale" (per computer, like the position)
+    optionsFont = "friz", -- font of the settings window (Settings.FONTS; headings stay Friz Quadrata)
+    barScale = 1.0, -- size of the bar (per computer, like the position)
+    ownBarScale = false, -- barScale once came on top of "scale"; true = converted
     barGap = 6, -- space between the icons of the bar (pixels)
     barOrientation = "horizontal", -- "horizontal" | "vertical"
-    barLayout = "rows", -- "rows" (tiles, rows open beside) | "pages" (one row, paged)
-    style = "bronze", -- look of ring and bar: "bronze" | "dark" (flat, Themes.Styled)
-    plainDark = false, -- dark style without visible borders
+    barLayout = "rows", -- "rows" (tiles, rows open beside) | "pages" (one row, paged) | "compact"
+    style = "bronze", -- look of the ring; barStyle and shockStyle are added by Looks.Prepare
+    plainDark = false, -- dark and night style without visible borders
     barRowSide = "right", -- vertical bar: totem rows open to the "right" | "left"
     debug = false,
     welcomed = false, -- the welcome message was shown once
@@ -41,6 +42,19 @@ Settings.ACCOUNT_DEFAULTS = {
     showRanks = false, -- rank fan (ring) / rank columns (bar)
     callEffect = true, -- "call" animation (mask + sound waves) when a totem is placed
     showTimers = true, -- remaining time of placed totems (ring and bar)
+    rangeGray = true, -- standing totems turn grey while the player is out of their reach
+    -- element pictures in the first ring and on the bar tiles: "auto" (ring:
+    -- drawn symbols, bar: game icons) | "symbol" | "spell" (Settings.ElementIcons)
+    elementIcons = "auto",
+    -- combat displays (Core/Combat.lua, positions are added by Combat.Prepare)
+    shockBar = false, -- shock bar (Earth/Flame/Frost Shock, Stormstrike)
+    shockShape = "round", -- "round" | "square"
+    shockCombatOnly = false,
+    maelstrom = false, -- Maelstrom Weapon display
+    maelstromForm = "dots", -- Combat.FORMS
+    maelstromCombatOnly = false,
+    maelstromColor = "FFD173", -- color at full stacks, "RRGGBB"
+    maelstromSpell = 0, -- ID of the buff on this client, learned out of combat (0 = not seen yet)
     hideBlizzardTotemBar = false, -- hide Blizzard's totem bar (it keeps working)
     showTooltips = true, -- Blizzard spell tooltip when hovering a totem
     totemDurations = {}, -- learned totem durations (seconds) by name, for timers in combat
@@ -53,6 +67,17 @@ Settings.ACCOUNT_DEFAULTS = {
         totemic_recall = { show = true, bar = true, angle = 135 },
         call_of_the_elements = { show = true, bar = true, angle = 315 },
     },
+}
+
+--- What a new player starts with where it differs from ACCOUNT_DEFAULTS. Those
+--- also fill the gaps of older saved variables and therefore keep the former
+--- look; a new install takes the preset NEW_PLAYER_LOOK (Core/Looks.lua) and
+--- these values. The profile fields go on into the standard profile.
+Settings.NEW_PLAYER_LOOK = "mist"
+Settings.NEW_PLAYER = {
+    elementIcons = "symbol",
+    hideBlizzardTotemBar = true,
+    callEffect = false,
 }
 
 --- Defaults of TotemrufCharDB (per character).
@@ -109,12 +134,12 @@ function Settings.ClampScale(scale)
     return scale
 end
 
-Settings.MIN_BAR_SCALE, Settings.MAX_BAR_SCALE = 0.5, 1.5
+Settings.MIN_BAR_SCALE, Settings.MAX_BAR_SCALE = 0.5, 2.0
 Settings.MIN_OPTIONS_SCALE, Settings.MAX_OPTIONS_SCALE = 0.7, 1.3
 --- Fonts of the WoW client usable in the settings window.
 Settings.FONTS = {
-    { key = "friz", file = "Fonts\\FRIZQT__.TTF", label = "Friz Quadrata" },
     { key = "arial", file = "Fonts\\ARIALN.TTF", label = "Arial Narrow" },
+    { key = "friz", file = "Fonts\\FRIZQT__.TTF", label = "Friz Quadrata" },
     { key = "morpheus", file = "Fonts\\MORPHEUS.TTF", label = "Morpheus" },
     { key = "skurri", file = "Fonts\\SKURRI.TTF", label = "Skurri" },
 }
@@ -138,7 +163,7 @@ function Settings.ClampOptionsScale(value)
 end
 Settings.MIN_GAP, Settings.MAX_GAP = 0, 16
 
---- Extra size of the bar within [MIN_BAR_SCALE, MAX_BAR_SCALE].
+--- Size of the bar within [MIN_BAR_SCALE, MAX_BAR_SCALE].
 ---@param value any
 ---@return number
 function Settings.ClampBarScale(value)
@@ -157,27 +182,50 @@ end
 --- Themes that were renamed or replaced: old key -> new key.
 Settings.RENAMED_THEMES = { classic = "bar" } -- "Klassisch" was replaced by the bar
 
+--- Which element picture a design shows: the drawn symbol or the game
+--- icon of a totem of that element. "auto" keeps the classic look: drawn
+--- symbols in the ring, game icons on the bar and in the open ring styles.
+---@param setting string|nil "auto" | "symbol" | "spell"
+---@param kind string "ring" | "bar"
+---@param style? string style of the ring
+---@return string "symbol" | "spell"
+function Settings.ElementIcons(setting, kind, style)
+    if setting == "symbol" or setting == "spell" then return setting end
+    return (kind == "bar" or ns.Looks.IsOpen(style)) and "spell" or "symbol"
+end
+
 --- Loads TotemrufDB: fills defaults, migrates renamed themes and clamps
 --- every value into its valid range.
 ---@param db table|nil saved variables
 ---@param themes? { Exists: fun(key: string): boolean }
 ---@return table db
 function Settings.PrepareAccount(db, themes)
+    local isNew = db == nil
     db = Settings.ApplyDefaults(db, Settings.ACCOUNT_DEFAULTS)
+    if isNew then
+        for key, value in pairs(Settings.NEW_PLAYER) do db[key] = value end
+        ns.Looks.ApplyPreset(db, Settings.NEW_PLAYER_LOOK)
+    end
     db.theme = Settings.RENAMED_THEMES[db.theme] or db.theme
     db.scale = Settings.ClampScale(db.scale)
+    if not db.ownBarScale then
+        db.barScale = (tonumber(db.barScale) or 1) * db.scale
+        db.ownBarScale = true
+    end
     db.barScale = Settings.ClampBarScale(db.barScale)
     db.optionsScale = Settings.ClampOptionsScale(db.optionsScale)
     local fontOk = false
     for _, f in ipairs(Settings.FONTS) do
         if f.key == db.optionsFont then fontOk = true end
     end
-    if not fontOk then db.optionsFont = "friz" end
+    if not fontOk then db.optionsFont = Settings.ACCOUNT_DEFAULTS.optionsFont end
     db.barGap = Settings.ClampGap(db.barGap)
     if db.barOrientation ~= "vertical" then db.barOrientation = "horizontal" end
-    if db.barLayout ~= "pages" then db.barLayout = "rows" end
-    if db.style ~= "dark" then db.style = "bronze" end
-    db.plainDark = db.plainDark == true
+    if db.barLayout ~= "pages" and db.barLayout ~= "compact" then db.barLayout = "rows" end
+    db.rangeGray = db.rangeGray ~= false
+    if db.elementIcons ~= "symbol" and db.elementIcons ~= "spell" then db.elementIcons = "auto" end
+    ns.Combat.Prepare(db)
+    ns.Looks.Prepare(db)
     if db.barRowSide ~= "left" then db.barRowSide = "right" end
     if db.afterCast ~= "stay" then db.afterCast = "return" end
     db.sequenceReset = ns.Sets.ClampReset(db.sequenceReset)

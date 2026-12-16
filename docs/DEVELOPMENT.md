@@ -80,7 +80,7 @@ All textures in `Totemruf/Media/` are generated:
 python tools/generate_media.py
 ```
 
-The script draws the ring, wedges, symbols, frames, buttons and the scroll bar
+The script draws the ring, wedges, element symbols (`tools/element_icons.py`), frames, buttons and the scroll bar
 with Pillow and converts the logo exports in `logo/PNG/` into game textures.
 It writes 32-bit uncompressed TGA files with power-of-two sizes. When adding a
 texture, add a function to the script, call it from the `__main__` block and

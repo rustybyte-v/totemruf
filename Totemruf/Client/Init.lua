@@ -304,14 +304,20 @@ local function KeysOf(action)
     return #keys > 0 and table.concat(keys, " / ") or "-"
 end
 
---- "/totemruf info": everything a bug report needs, in plain English so the
---- author can read reports from every locale. Players copy it from the chat.
-local function PrintInfo()
+--- Totemruf version from the TOC ("?" when the client cannot tell).
+---@return string
+function ns.Version()
     local getMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
-    local addonVersion = getMeta and getMeta(ADDON, "Version")
+    return tostring(getMeta and getMeta(ADDON, "Version") or "?")
+end
+
+--- "/totemruf info" and the settings button "Help": everything a bug report
+--- needs, in plain English so the author can read reports from every
+--- locale. Players copy it from the chat.
+function ns.PrintInfo()
     local version, build, _, interface = GetBuildInfo()
     Print(("version %s | client %s, build %s, interface %s, project %s, locale %s, language %s"):format(
-        tostring(addonVersion or "?"), tostring(version), tostring(build), tostring(interface),
+        ns.Version(), tostring(version), tostring(build), tostring(interface),
         tostring(WOW_PROJECT_ID), tostring(GetLocale()), tostring(ns.db.language)))
     local sets = ns.charDB.sets or {}
     local behaviors = {}
@@ -327,6 +333,8 @@ local function PrintInfo()
     Print(("keys: open %s, active set %s | combat %s, debug %s"):format(
         KeysOf("CLICK TotemrufSelectButton:LeftButton"), KeysOf("CLICK TotemrufActiveSetButton:LeftButton"),
         InCombatLockdown() and "yes" or "no", ns.db.debug and "on" or "off"))
+    Print("range: " .. ns.TotemRange.Report())
+    Print("maelstrom: " .. ns.CombatUI.Report())
 end
 
 -- Profiles ------------------------------------------------------------------------
@@ -522,6 +530,7 @@ frame:SetScript("OnEvent", function(self, event, arg1, arg2, spellID)
         ns.ApplyTheme()
         ns.MinimapButton.Apply()
         ns.ApplyBlizzardTotemBar()
+        ns.CombatUI.Apply()
         MigrateCycleBindings()
         -- first start: tell the player where everything is (once)
         if not TotemrufDB.welcomed then
@@ -636,7 +645,7 @@ SlashCmdList.TOTEMRUF = function(msg)
             Print(ns.L.MSG_LANGUAGE:format(ns.db.language))
         end
     elseif cmd == "info" then
-        PrintInfo()
+        ns.PrintInfo()
     elseif cmd == "" or cmd == "options" or cmd == "optionen" then
         ns.Options.Toggle()
     elseif cmd == "totembar" then

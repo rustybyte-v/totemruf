@@ -17,7 +17,8 @@ Totemruf/                 the addon (this folder is what players install)
   Media/                  self-made textures (generated, see tools/)
 tests/                    unit tests, secure snippet tests, client smoke test
   support/                test-only helpers (reference model of the gesture)
-tools/                    developer tools (texture generator, test runner)
+tools/                    developer tools (texture generator, designer sheet
+                          import import_designer_atlas.py, test runner)
 logo/PNG/                 logo exports used by the texture generator
 docs/                     developer documentation and README images
 ```
@@ -50,6 +51,9 @@ load order of `Totemruf.toc`.
 | `Core/Keys.lua` | Field key actions, short key texts for key caps. |
 | `Core/Codec.lua` | Safe serializer and Base64 for profile export/import. |
 | `Core/Profiles.lua` | Profiles: standard profile, migration, renames, export/import. |
+| `Core/Range.lua` | Reach of a standing totem: distance to its drop spot, buff fallback. |
+| `Core/Combat.lua` | Combat displays: shock list and tint state, Maelstrom stacks, their settings. |
+| `Core/Looks.lua` | Styles per display, places, presets ("Overall look"), dock positions. |
 | `Themes/Themes.lua` | Theme registry and the "Rune Circle" and "Bar" definitions. |
 
 ### Client
@@ -57,11 +61,16 @@ load order of `Totemruf.toc`.
 | File | Responsibility |
 | --- | --- |
 | `Client/SpellBook.lua` | Learned totem spells and ranks from the spellbook. |
+| `Client/Skin.lua` | Night look of the settings window (texture registry, 9-slice frame). |
+| `Client/Dock.lua` | Reads where player frame and cast bar are (never anchors to them) and lets docked displays follow out of combat. |
+| `Client/Range.lua` | Remembers drop spots, judges every standing totem every 0.2 s (guarded aura / position reads). |
+| `Client/AuraStacks.lua` | Stacks of an own buff in combat: the client's aura container moves clipping windows, Lua never sees the number. Windows of lower stacks slide out at full stacks, so blue and gold never overlap. |
+| `Client/Combat.lua` | Shock bar (secure click buttons) and Maelstrom display; state drivers for "only in combat", move mode. |
 | `Client/Bar.lua` | The bar design (secure tiles, rows, utility buttons, fade/hover). |
 | `Client/Ring.lua` | The ring design and all secure frames behind both designs; display, timers, previews, edit mode. |
-| `Client/Options.lua` | Settings window frame, shared widgets, tabs General / Ring / Bar. |
-| `Client/OptionsSets.lua` | Tabs Sets and Key bindings. |
-| `Client/OptionsProfiles.lua` | Tab Profiles (list, actions, export/import). |
+| `Client/Options.lua` | Settings window frame, side bar, shared widgets, blocks (hidden while they have no effect), pages Start / Ring / Bar / Shocks / Maelstrom / General. |
+| `Client/OptionsSets.lua` | Pages Sets and Keys. |
+| `Client/OptionsProfiles.lua` | Page Profiles (list, actions, export/import). |
 | `Client/IconPicker.lua` | Icon picker for set icons. |
 | `Client/Minimap.lua` | Minimap button. |
 | `Client/Effects.lua` | "Call" animation after a successful placement. |
@@ -118,6 +127,7 @@ watcher (OnUpdate, insecure) <── polls the attributes ───────�
 | Restriction | Handling |
 | --- | --- |
 | Secure frames are locked in combat | `Deferred()`; settings show a notice and apply after the fight. |
+| Auras are refused to addons in combat ("secret") | `CustomAuraContainerTemplate` with `SetApplicationBar` fills an invisible status bar; everything else hangs on the end of its fill (`Client/AuraStacks.lua`) |
 | `GetTotemInfo` and cooldowns return "secret" values in combat | Never compared (`issecretvalue`); the totem tracker uses learned durations; cooldowns use duration objects handed to the cooldown frame unread. |
 | Masked textures must not use tex coords | Round icons use an inset mask and a larger texture (`ns.RoundIcon`). |
 

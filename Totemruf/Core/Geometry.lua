@@ -86,6 +86,37 @@ function Geometry.SegmentCenter(layout, index, radius)
     return sin(a) * radius, cos(a) * radius
 end
 
+local MAX_ARC = rad(150) -- an arc beside the character never closes to a circle
+
+--- Icons on an arc around the character: "left" of it (top to bottom) or
+--- "down", below it (left to right). Many icons widen the circle.
+---@param count integer
+---@param spacing number distance between neighboring centers
+---@param radius number distance from the character
+---@param side string "left" | "down"
+---@return { x: number, y: number }[] points centers, relative to the middle of their bounding box
+---@return number width of the bounding box
+---@return number height
+function Geometry.ArcPoints(count, spacing, radius, side)
+    if count > 1 then radius = math.max(radius, spacing / (2 * sin(MAX_ARC / (count - 1) / 2))) end
+    local step = 2 * math.asin(math.min(1, spacing / (2 * radius)))
+    local points = {}
+    local minX, maxX, minY, maxY
+    for i = 1, count do
+        local a = (i - (count + 1) / 2) * step
+        local x, y
+        if side == "down" then x, y = sin(a) * radius, -cos(a) * radius else x, y = -cos(a) * radius, -sin(a) * radius end
+        points[i] = { x = x, y = y }
+        minX, maxX = math.min(minX or x, x), math.max(maxX or x, x)
+        minY, maxY = math.min(minY or y, y), math.max(maxY or y, y)
+    end
+    if count < 1 then return points, 0, 0 end
+    for _, p in ipairs(points) do
+        p.x, p.y = p.x - (minX + maxX) / 2, p.y - (minY + maxY) / 2
+    end
+    return points, maxX - minX, maxY - minY
+end
+
 --- Zone under a point. The inner edge belongs to the ring, the outer edge is
 --- still inside.
 ---@param layout TotemrufLayout
